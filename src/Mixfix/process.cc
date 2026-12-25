@@ -641,6 +641,21 @@ SyntacticPreModule::processOps()
 						       opDef.metadata,
 						       opDecl.originator,
 						       opDef.usages);
+	  //
+	  //	Retain the dependent signature (when there is one) for
+	  //	statement-level term elaboration in processStatements.
+	  //
+	  {
+	    Vector<YupielTypeSystem::TypeInput> sigInputs;
+	    for (const Type& type : opDef.types)
+	      {
+		YupielTypeSystem::TypeInput input;
+		input.tokens = type.tokens;
+		input.kind = type.kind;
+		sigInputs.append(input);
+	      }
+	    typeSystem.registerOpSignature(opDecl.symbol, sigInputs, flatModule);
+	  }
 	  if (flatModule->parameterDeclared(opDecl.symbol))
 	    {
 	      IssueWarning(LineNumber(opDecl.prefixName.lineNumber())  <<
@@ -717,8 +732,54 @@ SyntacticPreModule::processStrategies()
 void
 SyntacticPreModule::processStatements()
 {
+  //
+  //	Variable type expressions from the vars declarations, for
+  //	statement-level term elaboration by the type system:
+  //	each equation/rule statement is checked (lhs type against
+  //	rhs type, by conversion) right after it is parsed, when
+  //	dependent signatures were retained for its operators.
+  //	Statements whose types cannot be inferred keep the exact
+  //	legacy kernel behaviour.
+  //
+  std::map<int, const YupielTypeExpr*> varTypes;
+  std::vector<std::unique_ptr<YupielTypeExpr> > varTypeKeepAlive;
+  for (const OpDecl& opDecl : opDecls)
+    {
+      const OpDef& def = opDefs[opDecl.defIndex];
+      if (def.symbolType.getBasicType() == SymbolType::VARIABLE &&
+	  def.types.length() == 1 &&
+	  varTypes.find(opDecl.prefixName.code()) == varTypes.end())
+	{
+	  auto expr = typeSystem.parseType(def.types[0].tokens,
+					   def.types[0].kind);
+	  varTypes[opDecl.prefixName.code()] = expr.get();
+	  varTypeKeepAlive.push_back(std::move(expr));
+	}
+    }
   for (const Vector<Token>& statement : statements)
-    flatModule->parseStatement(statement);
+    {
+      int beforeEqs = flatModule->getEquations().length();
+      int beforeRls = flatModule->getRules().length();
+      flatModule->parseStatement(statement);
+      for (int i = beforeEqs; i < flatModule->getEquations().length(); ++i)
+	{
+	  Equation* eqn = flatModule->getEquations()[i];
+	  Term* lhs = eqn->getLhs();
+	  if (lhs != 0 && eqn->getRhs() != 0 &&
+	      !typeSystem.checkStatementTypes(lhs, eqn->getRhs(), varTypes,
+					      flatModule, lhs->getLineNumber()))
+	    flatModule->markAsBad();
+	}
+      for (int i = beforeRls; i < flatModule->getRules().length(); ++i)
+	{
+	  Rule* rl = flatModule->getRules()[i];
+	  Term* lhs = rl->getLhs();
+	  if (lhs != 0 && rl->getRhs() != 0 &&
+	      !typeSystem.checkStatementTypes(lhs, rl->getRhs(), varTypes,
+					      flatModule, lhs->getLineNumber()))
+	    flatModule->markAsBad();
+	}
+    }
 }
 
 void

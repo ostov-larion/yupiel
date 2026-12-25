@@ -1,0 +1,78 @@
+set show timing off .
+set show advisories off .
+
+***
+*** Statement-level term elaboration: the type system infers
+*** the types of equation left- and right-hand sides from the
+*** declared dependent signatures (solving erased binders by
+*** unification) and compares them by conversion. Well-typed
+*** equations are silent; mismatched ones warn.
+***
+
+fmod TERMCHECK is
+  protecting NAT .
+  protecting BOOL .
+
+  type Vec : Type Nat -> Type .
+
+  op nil : -> Vec{A, zero} [ctor] .
+  op cons : (n : Nat) A Vec{A, n} -> Vec{A, n+1} [ctor] .
+
+  vars E : A .
+  vars ES : Vec{A, n} .
+  vars X Y : Nat .
+
+  op head : (n : Nat) Vec{A, n+1} -> A .
+  eq head(cons(E, ES)) = E .
+
+  op tail : (n : Nat) Vec{A, n+1} -> Vec{A, n} .
+  eq tail(cons(E, ES)) = ES .
+
+  op length : (n : Nat) Vec{A, n} -> Nat .
+  eq length(nil) = 0 .
+  eq length(cons(E, ES)) = s length(ES) .
+
+  ***
+  *** cast is the identity between the convertible types
+  *** n+2 and n+1+1; pred and wrap2 go through cons patterns
+  *** whose indices are solved by unification.
+  ***
+  op cast : (n : Nat) Vec{A, n+2} -> Vec{A, n+1+1} .
+  eq cast(ES) = ES .
+
+  op pred : (n : Nat) Vec{A, n+1} -> Vec{A, n} .
+  eq pred(cons(E, ES)) = ES .
+
+  op wrap2 : (n : Nat) Vec{A, n+1} -> Vec{A, n+1+1} .
+  eq wrap2(cons(E, ES)) = cons(E, cons(E, ES)) .
+
+  op two : Nat Nat -> Vec{Nat, 1+1} [ctor] .
+  eq two(X, Y) = cons(X, cons(Y, nil)) .
+
+endfm
+
+select TERMCHECK .
+
+red head(two(5, 6)) .
+red length(cast(cons(7, cons(8, nil)))) .
+red length(pred(two(9, 10))) .
+red length(wrap2(cons(1, nil))) .
+red head(tail(two(5, 6))) .
+
+***
+*** Negative probes: each equation below is ill typed at the
+*** statement level and warns once with both inferred types.
+***
+
+fmod TERMCHECK-NEG is
+  protecting NAT .
+  type Vec2 : Type Nat -> Type .
+  op nil2 : -> Vec2{A, zero} [ctor] .
+  vars E : A .
+  vars ES : Vec2{A, n} .
+  op bad1 : (n : Nat) Vec2{A, n} -> A .
+  eq bad1(ES) = ES .
+  op bad2 : (n : Nat) Vec2{A, n} -> Vec2{A, n+1} .
+  eq bad2(ES) = nil2 .
+endfm
+quit

@@ -166,14 +166,34 @@ the kernel and meta-level can inspect it
   parsing/inference device for schematic indices, in the same
   spirit as `NeList{X} < List{X}`.)
 
+Equations and rules are also elaborated at the term level
+(`checkStatementTypes`): for operators declared in the module
+with dependent signatures, the type system retains the
+signature's type expressions and, as each statement is parsed,
+infers the types of both sides --- variables from their `vars`
+declarations, applications by unifying argument types against
+the signature telescope, which solves the erased binders
+(`(n : Nat)`, `(A : Type)`) from the arguments, including
+linear index arithmetic (`n+2` against `2` solves `n := 0`) ---
+and compares them by conversion. A mismatch is an elaboration
+error naming both inferred types. Terms whose operators have
+no retained signature (legacy signatures, operators imported
+from other modules, polymorphism) make inference give up
+silently, and the statement keeps the legacy kernel behaviour.
+
 ## Scope and limitations
 
 Checking is at the sort/operator-signature level, inside
 `SyntacticPreModule::checkOpTypes`, before `closeSortSet()` so
 carrier sorts can be interned. It deliberately does not include:
 
-* usage checking inside equation/rule bodies (statement-level
-  discipline is future work);
+* the affine/linear usage discipline inside equation/rule
+  bodies: statement types are elaborated (above), but binder
+  usage counts are still only checked within operator
+  signatures;
+* retained signatures for imported operators: statement
+  elaboration currently covers operators declared in the same
+  module; extending it across imports is future work;
 * arithmetic beyond the linear fragment: conversion normalizes
   sums of literals and binder variables (`n+1+1` is `n+2`), but
   carriers' inclusion is still decided by fragment shape (`n`,

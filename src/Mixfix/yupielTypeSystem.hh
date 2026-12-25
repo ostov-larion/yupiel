@@ -49,6 +49,7 @@
 #define _yupielTypeSystem_hh_
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 #include "token.hh"
@@ -56,6 +57,8 @@
 
 class MixfixModule;
 class Sort;
+class Symbol;
+class Term;
 
 struct YupielTypeExpr
 {
@@ -227,6 +230,26 @@ public:
 		MixfixModule* module, int lineNr);
 
   //
+  //	Statement-level term elaboration. When an operator with a
+  //	dependent signature is declared (processOps registers its
+  //	signature here, keyed by its Symbol), terms built from it
+  //	can be typed during statement processing:
+  //	inferTermType walks a Term, unifies argument types against
+  //	the signature telescope (solving erased binders from the
+  //	arguments), and checkStatementTypes compares the inferred
+  //	types of an equation/rule lhs and rhs by conversion.
+  //	Operators without a retained signature (legacy or imported
+  //	ops) make inferences fail silently: the statement keeps
+  //	the exact legacy kernel behaviour.
+  //
+  void registerOpSignature(Symbol* symbol,
+			   const Vector<TypeInput>& types,
+			   MixfixModule* module);
+  bool checkStatementTypes(Term* lhs, Term* rhs,
+			   const std::map<int, const YupielTypeExpr*>& varTypes,
+			   MixfixModule* module, int lineNr);
+
+  //
   //	Subsort edges between interned dependent carriers: every
   //	ground carrier is a subsort of the schematic carriers that
   //	subsume it (Vec{Nat, 0} < Vec{Nat, n}, Vec{Nat, 1} <
@@ -308,6 +331,33 @@ private:
   std::unique_ptr<YupielTypeExpr> parseTypeWordOrApp(const std::string& text);
 
   //
+  //	Term inference substitutions: signature binders solved
+  //	during unification. text maps a binder to its replacement
+  //	text (an index term, or the printed form of a type);
+  //	types maps a universe/sort-valued binder to the type
+  //	expression it was unified with; binders is the set of all
+  //	bindable signature binders (telescope binders plus the
+  //	implicit type variables of the signature).
+  //
+  struct TypeSubst
+  {
+    std::map<int, std::string> text;
+    std::map<int, std::unique_ptr<YupielTypeExpr> > types;
+    std::set<int> binders;
+  };
+  static std::unique_ptr<YupielTypeExpr> cloneExpr(const YupielTypeExpr& expr);
+  std::unique_ptr<YupielTypeExpr> applySubst(const YupielTypeExpr& expr,
+					     const TypeSubst& subst,
+					     const std::set<int>& shadowed);
+  bool unifyTypes(const YupielTypeExpr& param, const YupielTypeExpr& arg,
+		  TypeSubst& subst, MixfixModule* module);
+  bool unifyIndexArg(const std::string& paramArg, const std::string& argArg,
+		     TypeSubst& subst);
+  std::unique_ptr<YupielTypeExpr> inferTermType(
+    Term* term, const std::map<int, const YupielTypeExpr*>& varTypes,
+    MixfixModule* module);
+
+  //
   //	One index fragment of an interned carrier (Nat, 0, n, n+1,
   //	n+m, ...), classified against the binder context in which
   //	the carrier was interned: GROUND fragments are values,
@@ -337,6 +387,20 @@ private:
 		       const Vector<int>& bound, Vector<int>& out);
   void collectCandidates(YupielTypeExpr& expr, MixfixModule* module,
 			 const Vector<int>& bound, Vector<int>& out);
+
+  //
+  //	Retained dependent signature of a declared operator:
+  //	domain type expressions (telescope entries, binders
+  //	included), the range type expression, and the bindable
+  //	binder codes. Keyed by the operator's kernel Symbol.
+  //
+  struct OpSigExprs
+  {
+    std::vector<std::unique_ptr<YupielTypeExpr> > domain;
+    std::unique_ptr<YupielTypeExpr> range;
+    std::set<int> binders;
+  };
+  std::map<Symbol*, OpSigExprs> opSignatures;
 
   std::map<int, Family> localFamilies;
   std::map<std::string, Sort*> internedSorts;

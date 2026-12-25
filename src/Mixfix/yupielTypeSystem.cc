@@ -2162,3 +2162,418 @@ YupielTypeSystem::noteCoercion(int smallerCode, int biggerCode)
 {
   coercionDecls.append(std::make_pair(smallerCode, biggerCode));
 }
+
+//
+//	Term-level elaboration: retained operator signatures,
+//	inference of term types by unification against the
+//	signature telescope, and checking of equation/rule
+//	statements by conversion. Only operators declared in
+//	this module with dependent signatures are retained;
+//	everything else makes inference fail and the statement
+//	keeps the legacy kernel behaviour.
+//
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::cloneExpr(const YupielTypeExpr& expr)
+{
+  auto out = std::make_unique<YupielTypeExpr>();
+  out->kind = expr.kind;
+  out->head = expr.head;
+  out->fullCode = expr.fullCode;
+  out->indexArgs = expr.indexArgs;
+  out->universe = expr.universe;
+  out->binder = expr.binder;
+  out->usage = expr.usage;
+  out->kindSorts = expr.kindSorts;
+  if (expr.domain)
+    out->domain = cloneExpr(*expr.domain);
+  if (expr.codomain)
+    out->codomain = cloneExpr(*expr.codomain);
+  return out;
+}
+
+static std::string
+substituteWordsText(const std::string& text,
+		    const std::map<int, std::string>& subst)
+{
+  if (subst.empty())
+    return text;
+  std::string out;
+  size_t i = 0;
+  while (i < text.size())
+    {
+      unsigned char c = static_cast<unsigned char>(text[i]);
+      if (std::isalpha(c) || c == '_')
+	{
+	  size_t j = i;
+	  while (j < text.size() &&
+		 (std::isalnum(static_cast<unsigned char>(text[j])) ||
+		  text[j] == '_' || text[j] == '\''))
+	    ++j;
+	  int code = Token::encode(text.substr(i, j - i).c_str());
+	  std::map<int, std::string>::const_iterator it = subst.find(code);
+	  out += (it == subst.end()) ? text.substr(i, j - i) : it->second;
+	  i = j;
+	}
+      else
+	{
+	  out += text[i];
+	  ++i;
+	}
+    }
+  return out;
+}
+
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::applySubst(const YupielTypeExpr& expr,
+			     const TypeSubst& subst,
+			     const std::set<int>& shadowed)
+{
+  auto out = std::make_unique<YupielTypeExpr>();
+  out->usage = expr.usage;
+  out->head = expr.head;
+  out->fullCode = expr.fullCode;
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      {
+	out->kind = YupielTypeExpr::SORT_APP;
+	out->binder = expr.binder;
+	if (expr.indexArgs.empty() && !shadowed.count(expr.head))
+	  {
+	    std::map<int, std::unique_ptr<YupielTypeExpr> >::const_iterator it =
+	      subst.types.find(expr.head);
+	    if (it != subst.types.end())
+	      return cloneExpr(*it->second);
+	  }
+	std::map<int, std::string> eff;
+	for (const auto& kv : subst.text)
+	  if (!shadowed.count(kv.first))
+	    eff[kv.first] = kv.second;
+	for (const std::string& arg : expr.indexArgs)
+	  out->indexArgs.push_back(
+	    normalizeArgString(substituteWordsText(arg, eff)));
+	return out;
+      }
+    case YupielTypeExpr::UNIVERSE:
+      out->kind = YupielTypeExpr::UNIVERSE;
+      out->universe = expr.universe;
+      out->binder = expr.binder;
+      return out;
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      {
+	out->kind = expr.kind;
+	out->binder = expr.binder;
+	if (expr.domain)
+	  out->domain = applySubst(*expr.domain, subst, shadowed);
+	if (expr.codomain)
+	  {
+	    std::set<int> sh2 = shadowed;
+	    sh2.insert(expr.binder);
+	    out->codomain = applySubst(*expr.codomain, subst, sh2);
+	  }
+	return out;
+      }
+    case YupielTypeExpr::BINDER:
+      out->kind = YupielTypeExpr::BINDER;
+      out->binder = expr.binder;
+      if (expr.domain)
+	out->domain = applySubst(*expr.domain, subst, shadowed);
+      return out;
+    case YupielTypeExpr::KIND:
+      out->kind = YupielTypeExpr::KIND;
+      out->kindSorts = expr.kindSorts;
+      out->binder = expr.binder;
+      return out;
+    default:
+      out->kind = YupielTypeExpr::ERROR;
+      out->binder = expr.binder;
+      return out;
+    }
+}
+
+//
+//\	Decompose a normalized index term into bindable variables,
+//\	rigid variables and a constant. Returns false for opaque
+//	or non-linear shapes (caller falls back to text equality).
+//
+static bool
+linearizeTerm(const YupielTermExpr& term, const std::set<int>& bindable,
+	      std::map<int, int>& bindVars, std::map<int, int>& rigidVars,
+	      long& constant)
+{
+  bindVars.clear();
+  rigidVars.clear();
+  constant = 0;
+  std::vector<YupielTermExpr> stack(1, term);
+  while (!(stack.empty()))
+    {
+      YupielTermExpr t = stack.back();
+      stack.pop_back();
+      if (t.kind == YupielTermExpr::LIT)
+	constant += t.lit;
+      else if (t.kind == YupielTermExpr::VAR)
+	{
+	  if (bindable.count(t.var))
+	    ++bindVars[t.var];
+	  else
+	    ++rigidVars[t.var];
+	}
+      else if (t.kind == YupielTermExpr::ADD)
+	for (const YupielTermExpr& x : t.args)
+	  stack.push_back(x);
+      else
+	return false;
+    }
+  return true;
+}
+
+bool
+YupielTypeSystem::unifyIndexArg(const std::string& paramArg,
+				const std::string& argArg,
+				TypeSubst& subst)
+{
+  YupielTermExpr pt = normalizeTerm(parseTermArg(paramArg));
+  YupielTermExpr at = normalizeTerm(parseTermArg(argArg));
+  std::set<int> bindable;
+  for (int b : subst.binders)
+    if (!subst.text.count(b) && !subst.types.count(b))
+      bindable.insert(b);
+  std::map<int, int> pB, pR, aB, aR;
+  long pC = 0, aC = 0;
+  bool pLin = linearizeTerm(pt, bindable, pB, pR, pC);
+  bool aLin = linearizeTerm(at, std::set<int>(), aB, aR, aC);
+  if (!pLin || !aLin)
+    return termToString(pt) == termToString(at);
+  if (pB.empty())
+    return pR == aR && pC == aC;
+  if (pB.size() != 1)
+    return false;	// underdetermined; inference gives up
+  int v = pB.begin()->first;
+  long k = pB.begin()->second;
+  if (pR == aR)
+    {
+      long diff = aC - pC;
+      if (diff < 0 || diff % k != 0)
+	return false;
+      subst.text[v] = std::to_string(diff / k);
+      return true;
+    }
+  if (k == 1 && pR.empty())
+    {
+      //
+      //	v + pC = aRigidVars + aC, so v is the rigid part plus
+      //	the constant difference: n =?= m+2 binds n to m+2.
+      //
+      long diff = aC - pC;
+      if (diff < 0)
+	return false;
+      std::string text;
+      bool first = true;
+      for (const auto& rc : aR)
+	for (int i = 0; i < rc.second; ++i)
+	  {
+	    if (!first)
+	      text += "+";
+	    first = false;
+	    text += Token::name(rc.first);
+	  }
+      if (diff > 0)
+	{
+	  if (!first)
+	    text += "+";
+	  text += std::to_string(diff);
+	}
+      subst.text[v] = text.empty() ? std::string("0") : text;
+      return true;
+    }
+  return false;
+}
+
+bool
+YupielTypeSystem::unifyTypes(const YupielTypeExpr& param,
+			     const YupielTypeExpr& arg,
+			     TypeSubst& subst, MixfixModule* module)
+{
+  std::set<int> noShadow;
+  std::unique_ptr<YupielTypeExpr> p = applySubst(param, subst, noShadow);
+  //
+  //	A bare signature binder as the whole parameter type takes
+  //	the argument type wholesale (A in cons : A Vec{A, n}).
+  //
+  if (p->kind == YupielTypeExpr::SORT_APP && p->indexArgs.empty() &&
+      subst.binders.count(p->head) && !subst.types.count(p->head))
+    {
+      subst.types[p->head] = cloneExpr(arg);
+      subst.text[p->head] = exprToString(arg);
+      return true;
+    }
+  if (p->kind != arg.kind)
+    return false;
+  switch (p->kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      {
+	if (p->head != arg.head)
+	  return false;
+	if (p->indexArgs.size() != arg.indexArgs.size())
+	  return false;
+	for (size_t i = 0; i < p->indexArgs.size(); ++i)
+	  if (!unifyIndexArg(p->indexArgs[i], arg.indexArgs[i], subst))
+	    return false;
+	return true;
+      }
+    case YupielTypeExpr::UNIVERSE:
+      return p->universe == arg.universe;
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      {
+	if (!unifyTypes(*p->domain, *arg.domain, subst, module))
+	  return false;
+	//
+	//	Corresponding binders: rewrite the parameter binder
+	//	to the argument binder name inside the codomain,
+	//	scoped to this call.
+	//
+	int pb = p->binder;
+	std::map<int, std::string>::iterator old = subst.text.find(pb);
+	bool hadOld = (old != subst.text.end());
+	std::string oldVal = hadOld ? old->second : std::string();
+	subst.text[pb] = Token::name(arg.binder);
+	bool r = unifyTypes(*p->codomain, *arg.codomain, subst, module);
+	if (hadOld)
+	  subst.text[pb] = oldVal;
+	else
+	  subst.text.erase(pb);
+	return r;
+      }
+    case YupielTypeExpr::BINDER:
+      return unifyTypes(*p->domain, *arg.domain, subst, module);
+    case YupielTypeExpr::KIND:
+      return p->kindSorts == arg.kindSorts;
+    default:
+      return false;
+    }
+}
+
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::inferTermType(
+  Term* term, const std::map<int, const YupielTypeExpr*>& varTypes,
+  MixfixModule* module)
+{
+  if (VariableTerm* vt = dynamic_cast<VariableTerm*>(term))
+    {
+      std::map<int, const YupielTypeExpr*>::const_iterator it =
+	varTypes.find(vt->id());
+      if (it == varTypes.end())
+	return nullptr;
+      TypeSubst noSubst;
+      std::set<int> noShadow;
+      return applySubst(*it->second, noSubst, noShadow);
+    }
+  std::map<Symbol*, OpSigExprs>::iterator sit =
+    opSignatures.find(term->symbol());
+  if (sit == opSignatures.end())
+    return nullptr;	// no retained signature: not checkable
+  OpSigExprs& sig = sit->second;
+  Vector<Term*> args;
+  RawArgumentIterator* it = term->arguments();
+  if (it != 0)	// null means a nullary application (FreeTerm)
+    {
+      for (; it->valid(); it->next())
+	args.append(it->argument());
+      delete it;
+    }
+  TypeSubst subst;
+  subst.binders = sig.binders;
+  size_t argIdx = 0;
+  for (auto& d : sig.domain)
+    {
+      if (d->kind == YupielTypeExpr::BINDER)
+	continue;	// telescope binder: no term argument
+      if (argIdx >= static_cast<size_t>(args.length()))
+	return nullptr;
+      std::unique_ptr<YupielTypeExpr> argType =
+	inferTermType(args[argIdx++], varTypes, module);
+      if (!argType)
+	return nullptr;
+      if (!unifyTypes(*d, *argType, subst, module))
+	return nullptr;
+    }
+  if (argIdx != static_cast<size_t>(args.length()))
+    return nullptr;
+  std::set<int> noShadow;
+  return applySubst(*sig.range, subst, noShadow);
+}
+
+void
+YupielTypeSystem::registerOpSignature(Symbol* symbol,
+				      const Vector<TypeInput>& types,
+				      MixfixModule* module)
+{
+  if (symbol == 0 || types.length() == 0)
+    return;
+  std::vector<std::unique_ptr<YupielTypeExpr> > exprs;
+  bool dependent = false;
+  for (int i = 0; i < types.length(); ++i)
+    {
+      exprs.push_back(parseType(types[i].tokens, types[i].kind));
+      if (!isLegacyType(types[i].tokens, types[i].kind, module) ||
+	  exprs.back()->kind == YupielTypeExpr::BINDER)
+	dependent = true;
+    }
+  if (!dependent)
+    return;	// legacy signature: statement checking stays legacy
+  OpSigExprs sig;
+  for (size_t i = 0; i + 1 < exprs.size(); ++i)
+    {
+      if (exprs[i]->kind == YupielTypeExpr::BINDER)
+	sig.binders.insert(exprs[i]->binder);
+      sig.domain.push_back(std::move(exprs[i]));
+    }
+  sig.range = std::move(exprs.back());
+  for (int code : implicitTypeVarCodes(types, module))
+    sig.binders.insert(code);
+  opSignatures[symbol] = std::move(sig);
+}
+
+bool
+YupielTypeSystem::checkStatementTypes(
+  Term* lhs, Term* rhs,
+  const std::map<int, const YupielTypeExpr*>& varTypes,
+  MixfixModule* module, int lineNr)
+{
+  std::unique_ptr<YupielTypeExpr> lt = inferTermType(lhs, varTypes, module);
+  if (!lt)
+    return true;	// not inferable: legacy behaviour
+  std::unique_ptr<YupielTypeExpr> rt = inferTermType(rhs, varTypes, module);
+  if (!rt)
+    return true;
+  if (lt->kind == YupielTypeExpr::ERROR || lt->kind == YupielTypeExpr::KIND ||
+      rt->kind == YupielTypeExpr::ERROR || rt->kind == YupielTypeExpr::KIND)
+    return true;
+  Vector<BinderInfo> emptyCtx;
+  if (convertType(*lt, *rt, emptyCtx, emptyCtx, module))
+    return true;
+  //
+  //	Only report mismatches the elaborator can judge: at least
+  //	one side must be headed by a declared sort or family. Two
+  //	free-variable-headed types differing only in binder naming
+  //	accidents of separate signatures are left alone.
+  //
+  auto significant = [&](const YupielTypeExpr& e) {
+    if (e.kind != YupielTypeExpr::SORT_APP)
+      return true;
+    if (module != 0 && module->findSort(e.head) != 0)
+      return true;
+    Family fam;
+    return lookupFamily(module, e.head, fam);
+  };
+  if (!significant(*lt) && !significant(*rt))
+    return true;
+  IssueWarning(LineNumber(lineNr) <<
+    ": statement type mismatch: the left-hand side has type " <<
+    exprToString(*lt) << " but the right-hand side has type " <<
+    exprToString(*rt) << ".");
+  return false;
+}
