@@ -148,8 +148,21 @@ the kernel and meta-level can inspect it
   subsumption: they are recorded as coercion declarations
   (`YupielTypeSystem::noteCoercion`) for the kernel's carrier
   sorts. In the type discipline there is no subsumption judgment
-  between distinct ground applications: `equalType` is equality
-  of family applications. (The carrier lattice above is a
+  between distinct ground applications: types are compared by
+  conversion (`convertType`, with `equalType` as the context-free
+  entry point) --- congruence on family applications and Pi/Sigma
+  types, alpha-equivalence under binders, universe levels, and
+  conversion of index terms: the arithmetic fragment normalizes
+  (`1+1` and `2`, `zero` and `0`, `n+2` and `n+1+1`, `1+n` and
+  `n+1` are convertible), while compound forms outside it
+  (`succ n`, applications) keep textual identity. Lowering interns
+  carriers by canonical (conversion-normalized) form, binders
+  alpha-renamed away, so convertible type expressions share one
+  carrier sort. Index arguments are also typed where the family
+  decides them: a `Nat` parameter takes a Nat term (a `Bool`
+  binder there is an error), a dependent `Id` parameter takes a
+  term of the element type, and a universe parameter checks the
+  argument's level. (The carrier lattice above is a
   parsing/inference device for schematic indices, in the same
   spirit as `NeList{X} < List{X}`.)
 
@@ -161,9 +174,11 @@ carrier sorts can be interned. It deliberately does not include:
 
 * usage checking inside equation/rule bodies (statement-level
   discipline is future work);
-* arithmetic reasoning about compound indices: inclusion between
-  carriers is decided by fragment shape (`n`, `n+1`, `n+m`, ground
-  numerals), not by evaluating index terms;
+* arithmetic beyond the linear fragment: conversion normalizes
+  sums of literals and binder variables (`n+1+1` is `n+2`), but
+  carriers' inclusion is still decided by fragment shape (`n`,
+  `n+1`, `n+m`, ground numerals), and nonlinear or compound
+  indices (`n*n`, `succ n`) are opaque;
 * ground terms through the `=>` Pi-form of fully generic
   element-type operators: `cons : (x : A) => Vec{A, n} ->
   Vec{A, n + 1}` lowers the bound element to a Pi-sort term

@@ -35,8 +35,11 @@
 //	     linear binders occur exactly once, affine at most once.
 //
 //	No judgment consults a subsort relation. Two dependent types
-//	are compatible only when they are the same family application
-//	(equalType), e.g. Vec{n} is never a subtype of Vec{succ n}.
+//	are compatible only when they are convertible (convertType):
+//	same family/Pi/Sigma head, alpha-equivalent binders, equal
+//	universe levels, and index terms equal up to the arithmetic
+//	conversion (1+1 = 2, zero = 0, n+2 = n+1+1). Convertible type
+//	expressions intern to one carrier sort at lowering.
 //
 //	Lowering: each distinct type expression is interned as a Sort
 //	(the rewriting kernel's carrier), so `op head : (n : Nat)
@@ -489,24 +492,12 @@ YupielTypeSystem::countBinderUses(const YupielTypeExpr& expr, int binderCode)
 bool
 YupielTypeSystem::equalType(const YupielTypeExpr& a, const YupielTypeExpr& b)
 {
-  if (a.kind != b.kind)
-    return false;
-  switch (a.kind)
-    {
-    case YupielTypeExpr::SORT_APP:
-      return a.head == b.head && a.indexArgs == b.indexArgs;
-    case YupielTypeExpr::UNIVERSE:
-      return a.universe == b.universe;
-    case YupielTypeExpr::PI:
-    case YupielTypeExpr::SIGMA:
-      return equalType(*a.domain, *b.domain) && equalType(*a.codomain, *b.codomain);
-    case YupielTypeExpr::BINDER:
-      return equalType(*a.domain, *b.domain);
-    case YupielTypeExpr::KIND:
-      return a.kindSorts == b.kindSorts;
-    default:
-      return true;
-    }
+  //
+  //  Definitional equality is conversion (below); equalType is
+  //  kept as the context-free entry point.
+  //
+  Vector<BinderInfo> emptyCtx;
+  return convertType(a, b, emptyCtx, emptyCtx, 0);
 }
 
 std::string
@@ -592,6 +583,14 @@ YupielTypeSystem::checkSortApp(YupielTypeExpr& expr,
 		       " in type " << exprToString(expr) << '.');
 	  return -1;
 	}
+
+	  //
+	  //	Element type named by the first index argument, for the
+	  //	dependent parameters (Id): later arguments must have it.
+	  //
+	  std::unique_ptr<YupielTypeExpr> elemType;
+	  if (arity > 0)
+	    elemType = parseTypeWordOrApp(expr.indexArgs[0]);
       for (int i = 0; i < arity; ++i)
 	{
 	  const std::string& arg = expr.indexArgs[i];
@@ -623,33 +622,104 @@ YupielTypeSystem::checkSortApp(YupielTypeExpr& expr,
 			    " expects a sort (Type) argument.");
 			  return -1;
 			}
+		      if (fam.paramLevels[i] > 0 &&
+			  binder->type->universe != fam.paramLevels[i] - 1)
+			{
+			  int expected = fam.paramLevels[i] - 1;
+			  IssueWarning(LineNumber(lineNr) <<
+			    ": index argument " << word <<
+			    " has universe level " << binder->type->universe <<
+			    ", but sort family " <<
+			    QUOTE(Token::name(expr.head)) <<
+			    " expects a " <<
+			    (expected == 0 ? std::string("Type") :
+			     std::string("Type") + std::to_string(expected)) <<
+			    " argument.");
+			  return -1;
+			}
 		    }
 		  else if (module != 0 && module->findSort(argCode) == 0)
 		    {
 		      int lvl;
 		      Family argFam;
-		      if (!isUniverseCode(argCode, lvl) &&
-			  !lookupFamily(module, argCode, argFam))
+		      if (isUniverseCode(argCode, lvl))
+			{
+			  if (fam.paramLevels[i] > 0 && lvl != fam.paramLevels[i] - 1)
+			    {
+			      int expected = fam.paramLevels[i] - 1;
+			      IssueWarning(LineNumber(lineNr) <<
+				": index argument " << word <<
+				" has universe level " << lvl << ", but sort family " <<
+				QUOTE(Token::name(expr.head)) << " expects a " <<
+				(expected == 0 ? std::string("Type") :
+				 std::string("Type") + std::to_string(expected)) <<
+				" argument.");
+			      return -1;
+			    }
+			}
+		      else if (!lookupFamily(module, argCode, argFam))
 			{
 			  IssueWarning(LineNumber(lineNr) <<
 			    ": index argument " << word <<
 			    " is not a declared sort, but sort family " <<
 			    QUOTE(Token::name(expr.head)) <<
 			    " expects a sort (Type) argument.");
-			  return -1;
 			}
 		    }
 		}
 	      continue;
 	    }
+	  if (paramHead == -4)
+	    {
+	      //
+	      //	Dependent parameter (Id): the argument must have the
+	      //	element type named by the first index argument.
+	      //
+	      if (elemType &&
+		  !checkIndexTermAgainst(parseTermArg(arg), *elemType, ctx, module))
+		{
+		  std::string shownArg = trim(arg);
+		  while (!(shownArg.empty()) && shownArg.back() == '`')
+		    shownArg.pop_back();
+		  IssueWarning(LineNumber(lineNr) <<
+		    ": index argument " << shownArg <<
+		    " does not have the element type " <<
+		    exprToString(*elemType) << " expected by sort family " <<
+		    QUOTE(Token::name(expr.head)) << '.');
+		  return -1;
+		}
+	      continue;
+	    }
+	  if (paramHead == Token::encode("Nat"))
+	    {
+	      //
+	      //	A Nat parameter takes a Nat term: literals, Nat-typed
+	      //	binder variables and sums are checked precisely,
+	      //	compound terms included; opaque forms stay loose.
+	      //
+	      if (!checkIndexTermNat(parseTermArg(arg), ctx, module))
+		{
+		  std::string shownArg = trim(arg);
+		  while (!(shownArg.empty()) && shownArg.back() == '`')
+		    shownArg.pop_back();
+		  IssueWarning(LineNumber(lineNr) <<
+		    ": index argument " << shownArg <<
+		    " is not a Nat index, but sort family " <<
+		    QUOTE(Token::name(expr.head)) <<
+		    " expects an argument of type " << QUOTE("Nat") << '.');
+		  return -1;
+		}
+	      continue;
+	    }
 	  if (paramHead < 0)
-	    continue;	// dependent / complex parameter: loose check
+	    continue;	// complex parameter: loose check
 	  //
-	  //	Single-word indices can be checked precisely: a binder
-	  //	name must have the declared parameter type, and a sort
-	  //	name must be the declared parameter type. Compound index
-	  //	terms (succ n, ...) are terms, not types; typing them
-	  //	belongs to statement checking, outside the sort/op scope.
+	  //	Remaining parameter sorts: single-word indices are
+	  //	checked precisely (a binder name must have the declared
+	  //	parameter type, and a sort name must be that type).
+	  //	(Nat parameters, dependent parameters and universe
+	  //	parameters were handled above, compound terms included.)
+	  //
 	  //
 	  std::string word = trim(arg);
 	  bool singleWord = !(word.empty()) &&
@@ -967,6 +1037,598 @@ isIdentifierWord(const std::string& word)
   return true;
 }
 
+
+//
+//  Index-argument terms: parsing, normalization, conversion.
+//
+//  parseTermArg reads one index argument string. Atoms are
+//  numerals, binder/sort words and zero; '+' builds flattened
+//  sums. Anything outside that fragment (spaces, parentheses,
+//  succ n, applications) is OPAQUE and keeps loose checking and
+//  textual identity, exactly as before. normalizeTerm folds
+//  closed arithmetic and linearizes sums: variables sorted by
+//  token code, then one literal. So 1+1 and 2, zero and 0,
+//  1+n and n+1, n+1+1 and n+2 all have the same normal form.
+//
+
+YupielTermExpr
+YupielTypeSystem::parseTermArg(const std::string& arg)
+{
+  YupielTermExpr term;
+  std::string cleaned;
+  for (char c : trim(arg))
+    {
+      if (c != '`')
+	cleaned += c;
+    }
+  term.opaque = cleaned;
+  if (cleaned.empty() ||
+      cleaned.find_first_of(" \t({[") != std::string::npos)
+    return term;
+  std::vector<std::string> atoms;
+  size_t start = 0;
+  for (size_t i = 0; i <= cleaned.size(); ++i)
+    {
+      if (i == cleaned.size() || cleaned[i] == '+')
+	{
+	  atoms.push_back(cleaned.substr(start, i - start));
+	  start = i + 1;
+	}
+    }
+  std::vector<YupielTermExpr> parts;
+  for (const std::string& atom : atoms)
+    {
+      if (atom.empty())
+	return term;
+      bool numeral = true;
+      for (char c : atom)
+	if (!(c >= '0' && c <= '9'))
+	  numeral = false;
+      YupielTermExpr part;
+      if (numeral)
+	{
+	  part.kind = YupielTermExpr::LIT;
+	  part.lit = strtol(atom.c_str(), 0, 10);
+	}
+      else if (atom == "zero")
+	{
+	  part.kind = YupielTermExpr::LIT;
+	  part.lit = 0;
+	}
+      else if (isIdentifierWord(atom))
+	{
+	  part.kind = YupielTermExpr::VAR;
+	  part.var = Token::encode(atom.c_str());
+	}
+      else
+	return term;
+      parts.push_back(part);
+    }
+  if (parts.size() == 1)
+    return parts[0];
+  term.kind = YupielTermExpr::ADD;
+  term.args = parts;
+  return term;
+}
+
+YupielTermExpr
+YupielTypeSystem::normalizeTerm(const YupielTermExpr& term)
+{
+  std::map<int, int> rename;
+  return normalizeTerm(term, rename);
+}
+
+YupielTermExpr
+YupielTypeSystem::normalizeTerm(const YupielTermExpr& term,
+				const std::map<int, int>& rename)
+{
+  switch (term.kind)
+    {
+    case YupielTermExpr::LIT:
+    case YupielTermExpr::OPAQUE:
+      return term;
+    case YupielTermExpr::VAR:
+      {
+	YupielTermExpr t = term;
+	std::map<int, int>::const_iterator it = rename.find(t.var);
+	if (it != rename.end())
+	  t.var = it->second;
+	return t;
+      }
+    case YupielTermExpr::ADD:
+      {
+	std::map<int, long> vars;
+	long constant = 0;
+	std::vector<YupielTermExpr> stack = term.args;
+	while (!(stack.empty()))
+	  {
+	    YupielTermExpr t = normalizeTerm(stack.back(), rename);
+	    stack.pop_back();
+	    if (t.kind == YupielTermExpr::LIT)
+	      constant += t.lit;
+	    else if (t.kind == YupielTermExpr::VAR)
+	      ++vars[t.var];
+	    else if (t.kind == YupielTermExpr::ADD)
+	      for (const YupielTermExpr& x : t.args)
+		stack.push_back(x);
+	    else
+	      return term;
+	  }
+	std::vector<YupielTermExpr> parts;
+	for (const auto& kv : vars)
+	  {
+	    for (long i = 0; i < kv.second; ++i)
+	      {
+		YupielTermExpr v;
+		v.kind = YupielTermExpr::VAR;
+		v.var = kv.first;
+		parts.push_back(v);
+	      }
+	  }
+	if (constant != 0 || parts.empty())
+	  {
+	    YupielTermExpr l;
+	    l.kind = YupielTermExpr::LIT;
+	    l.lit = constant;
+	    parts.push_back(l);
+	  }
+	if (parts.size() == 1)
+	  return parts[0];
+	YupielTermExpr result;
+	result.kind = YupielTermExpr::ADD;
+	result.args = parts;
+	return result;
+      }
+    }
+  return term;
+}
+
+std::string
+YupielTypeSystem::termToString(const YupielTermExpr& term)
+{
+  switch (term.kind)
+    {
+    case YupielTermExpr::LIT:
+      return std::to_string(term.lit);
+    case YupielTermExpr::VAR:
+      return Token::name(term.var);
+    case YupielTermExpr::ADD:
+      {
+	std::string s;
+	for (size_t i = 0; i < term.args.size(); ++i)
+	  {
+	    if (i > 0)
+	      s += "+";
+	    s += termToString(term.args[i]);
+	  }
+	return s;
+      }
+    default:
+      return term.opaque;
+    }
+}
+
+static bool
+termStructEqual(const YupielTermExpr& a, const YupielTermExpr& b)
+{
+  if (a.kind != b.kind)
+    return false;
+  switch (a.kind)
+    {
+    case YupielTermExpr::LIT:
+      return a.lit == b.lit;
+    case YupielTermExpr::VAR:
+      return a.var == b.var;
+    case YupielTermExpr::ADD:
+      if (a.args.size() != b.args.size())
+	return false;
+      for (size_t i = 0; i < a.args.size(); ++i)
+	if (!termStructEqual(a.args[i], b.args[i]))
+	  return false;
+      return true;
+    default:
+      return a.opaque == b.opaque;
+    }
+}
+
+bool
+YupielTypeSystem::convertTerm(const YupielTermExpr& a, const YupielTermExpr& b,
+			      const std::map<int, int>& rename)
+{
+  return termStructEqual(normalizeTerm(a, rename), normalizeTerm(b));
+}
+
+std::string
+YupielTypeSystem::substituteWords(const std::string& text,
+				  const std::map<int, int>& rename)
+{
+  if (rename.empty())
+    return text;
+  std::string out;
+  size_t i = 0;
+  while (i < text.size())
+    {
+      unsigned char c = static_cast<unsigned char>(text[i]);
+      if (std::isalpha(c) || c == '_')
+	{
+	  size_t j = i;
+	  while (j < text.size() &&
+		 (std::isalnum(static_cast<unsigned char>(text[j])) ||
+		  text[j] == '_' || text[j] == '\''))
+	    ++j;
+	  int code = Token::encode(text.substr(i, j - i).c_str());
+	  std::map<int, int>::const_iterator it = rename.find(code);
+	  out += (it == rename.end()) ? text.substr(i, j - i)
+	    : Token::name(it->second);
+	  i = j;
+	}
+      else
+	{
+	  out += text[i];
+	  ++i;
+	}
+    }
+  return out;
+}
+
+std::string
+YupielTypeSystem::normalizeArgString(const std::string& arg)
+{
+  return termToString(normalizeTerm(parseTermArg(arg)));
+}
+
+std::string
+YupielTypeSystem::canonicalArgString(const std::string& arg,
+				     const std::map<int, int>& rename)
+{
+  return termToString(normalizeTerm(parseTermArg(arg), rename));
+}
+
+bool
+YupielTypeSystem::convertUniverseArg(const std::string& a, const std::string& b,
+				     const Vector<BinderInfo>& ctxA,
+				     const Vector<BinderInfo>& ctxB,
+				     const std::map<int, int>& rename)
+{
+  std::string wa = trim(a);
+  std::string wb = trim(b);
+  while (!(wa.empty()) && wa.back() == '`')
+    wa.pop_back();
+  while (!(wb.empty()) && wb.back() == '`')
+    wb.pop_back();
+  auto singleWord = [](const std::string& w) {
+    return !(w.empty()) &&
+      w.find_first_of(" \t({[`") == std::string::npos;
+  };
+  if (singleWord(wa) && singleWord(wb))
+    {
+      int codeA = Token::encode(wa.c_str());
+      int codeB = Token::encode(wb.c_str());
+      std::map<int, int>::const_iterator it = rename.find(codeA);
+      if (it != rename.end())
+	codeA = it->second;
+      if (codeA != codeB)
+	return false;
+      const BinderInfo* ba = findBinder(ctxA, Token::encode(wa.c_str()));
+      const BinderInfo* bb = findBinder(ctxB, codeB);
+      if (ba != 0 && bb != 0)
+	{
+	  if (ba->type->kind == YupielTypeExpr::UNIVERSE &&
+	      bb->type->kind == YupielTypeExpr::UNIVERSE)
+	    return ba->type->universe == bb->type->universe;
+	  return ba->type->kind == bb->type->kind;
+	}
+      return ba == bb;
+    }
+  return substituteWords(wa, rename) == wb;
+}
+
+bool
+YupielTypeSystem::convertType(const YupielTypeExpr& a, const YupielTypeExpr& b,
+			      const Vector<BinderInfo>& ctxA,
+			      const Vector<BinderInfo>& ctxB,
+			      MixfixModule* module)
+{
+  std::map<int, int> rename;
+  return convertTypeRec(a, b, ctxA, ctxB, rename, module);
+}
+
+bool
+YupielTypeSystem::convertTypeRec(const YupielTypeExpr& a, const YupielTypeExpr& b,
+				 const Vector<BinderInfo>& ctxA,
+				 const Vector<BinderInfo>& ctxB,
+				 std::map<int, int>& rename,
+				 MixfixModule* module)
+{
+  if (a.kind == YupielTypeExpr::ERROR || b.kind == YupielTypeExpr::ERROR)
+    return a.kind == b.kind;
+  if (a.kind != b.kind)
+    return false;
+  switch (a.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      {
+	const BinderInfo* ba = findBinder(ctxA, a.head);
+	std::map<int, int>::const_iterator it = rename.find(a.head);
+	int ahead = (it == rename.end()) ? a.head : it->second;
+	if (ahead != b.head)
+	  return false;
+	const BinderInfo* bb = findBinder(ctxB, b.head);
+	if (ba != 0 || bb != 0)
+	  {
+	    if (ba == 0 || bb == 0)
+	      return false;
+	    if (!(a.indexArgs.empty()) || !(b.indexArgs.empty()))
+	      return false;
+	    if (ba->type->kind == YupielTypeExpr::UNIVERSE &&
+		bb->type->kind == YupielTypeExpr::UNIVERSE)
+	      return ba->type->universe == bb->type->universe;
+	    return convertTypeRec(*ba->type, *bb->type, ctxA, ctxB, rename, module);
+	  }
+	if (a.indexArgs.size() != b.indexArgs.size())
+	  return false;
+	Family fam;
+	bool haveFam = lookupFamily(module, a.head, fam);
+	for (size_t i = 0; i < a.indexArgs.size(); ++i)
+	  {
+	    int paramHead = (haveFam && i < static_cast<size_t>(fam.arity()))
+	      ? fam.paramHeads[i] : -3;
+	    if (paramHead == -2)
+	      {
+		if (!convertUniverseArg(a.indexArgs[i], b.indexArgs[i],
+					ctxA, ctxB, rename))
+		  return false;
+	      }
+	    else if (!convertTerm(parseTermArg(a.indexArgs[i]),
+				  parseTermArg(b.indexArgs[i]), rename))
+	      return false;
+	  }
+	return true;
+      }
+    case YupielTypeExpr::UNIVERSE:
+      return a.universe == b.universe;
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      {
+	if (!convertTypeRec(*a.domain, *b.domain, ctxA, ctxB, rename, module))
+	  return false;
+	Vector<BinderInfo> ctxA2;
+	Vector<BinderInfo> ctxB2;
+	for (int i = 0; i < ctxA.length(); ++i)
+	  if (ctxA[i].code != a.binder)
+	    ctxA2.append(ctxA[i]);
+	for (int i = 0; i < ctxB.length(); ++i)
+	  if (ctxB[i].code != b.binder)
+	    ctxB2.append(ctxB[i]);
+	BinderInfo ia;
+	ia.code = a.binder;
+	ia.type = a.domain.get();
+	ia.usage = a.usage;
+	ia.level = 0;
+	ctxA2.append(ia);
+	BinderInfo ib;
+	ib.code = b.binder;
+	ib.type = b.domain.get();
+	ib.usage = b.usage;
+	ib.level = 0;
+	ctxB2.append(ib);
+	std::map<int, int>::iterator old = rename.find(a.binder);
+	bool hadOld = (old != rename.end());
+	int oldVal = hadOld ? old->second : -1;
+	rename[a.binder] = b.binder;
+	bool r = convertTypeRec(*a.codomain, *b.codomain, ctxA2, ctxB2, rename, module);
+	if (hadOld)
+	  rename[a.binder] = oldVal;
+	else
+	  rename.erase(a.binder);
+	return r;
+      }
+    case YupielTypeExpr::BINDER:
+      return convertTypeRec(*a.domain, *b.domain, ctxA, ctxB, rename, module);
+    case YupielTypeExpr::KIND:
+      return a.kindSorts == b.kindSorts;
+    default:
+      return false;
+    }
+}
+
+//
+//  Canonical string of a type expression, for carrier interning:
+//  index arguments normalized (see term conversion) and Pi/Sigma
+//  binders alpha-renamed to v0, v1, ... in encounter order, so
+//  convertible types have the same canonical string. The map
+//  rename carries binder code -> canonical name in scope.
+//
+std::string
+YupielTypeSystem::canonicalTypeString(const YupielTypeExpr& expr,
+				      std::map<int, std::string>& rename,
+				      int& fresh)
+{
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      {
+	std::map<int, std::string>::const_iterator rit = rename.find(expr.head);
+	std::string s = (rit == rename.end())
+	  ? Token::name(expr.head) : rit->second;
+	if (!(expr.indexArgs.empty()))
+	  {
+	    std::map<int, int> codeRename;
+	    for (const auto& kv : rename)
+	      codeRename[kv.first] = Token::encode(kv.second.c_str());
+	    s += "{";
+	    for (size_t i = 0; i < expr.indexArgs.size(); ++i)
+	      {
+		if (i > 0)
+		  s += ",";
+		s += canonicalArgString(expr.indexArgs[i], codeRename);
+	      }
+	    s += "}";
+	  }
+	return s;
+      }
+    case YupielTypeExpr::UNIVERSE:
+      return expr.universe == 0 ? std::string("Type") :
+	std::string("Type") + std::to_string(expr.universe);
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      {
+	std::string freshName = std::string("v") + std::to_string(fresh++);
+	std::map<int, std::string>::iterator old = rename.find(expr.binder);
+	bool hadOld = (old != rename.end());
+	std::string oldVal = hadOld ? old->second : std::string();
+	rename[expr.binder] = freshName;
+	std::string dom = canonicalTypeString(*expr.domain, rename, fresh);
+	std::string cod = canonicalTypeString(*expr.codomain, rename, fresh);
+	if (hadOld)
+	  rename[expr.binder] = oldVal;
+	else
+	  rename.erase(expr.binder);
+	if (expr.kind == YupielTypeExpr::PI)
+	  return "(" + freshName + " : " + dom + ") => " + cod;
+	return "(" + freshName + " : " + dom + ") {" + cod + "}";
+      }
+    case YupielTypeExpr::BINDER:
+      {
+	std::string freshName = std::string("v") + std::to_string(fresh++);
+	std::map<int, std::string>::iterator old = rename.find(expr.binder);
+	bool hadOld = (old != rename.end());
+	std::string oldVal = hadOld ? old->second : std::string();
+	rename[expr.binder] = freshName;
+	std::string dom = canonicalTypeString(*expr.domain, rename, fresh);
+	if (hadOld)
+	  rename[expr.binder] = oldVal;
+	else
+	  rename.erase(expr.binder);
+	return "(" + freshName + " : " + dom + ")";
+      }
+    case YupielTypeExpr::KIND:
+      {
+	std::string s = "[";
+	for (int i = 0; i < expr.kindSorts.length(); ++i)
+	  {
+	    if (i > 0)
+	      s += " ";
+	    s += Token::name(expr.kindSorts[i]);
+	  }
+	return s + "]";
+      }
+    default:
+      return "error";
+    }
+}
+
+//
+//  Index-term typing for family parameters. For a Nat parameter
+//  every atom must be a Nat term: a literal, a sum of Nat terms,
+//  a binder whose type converts to Nat, or a schematic word.
+//  Opaque compound forms stay loose, as before. For a dependent
+//  parameter (Id) atoms must have the element type named by the
+//  family's first index argument, again only where a binder is
+//  known precisely enough to decide.
+//
+bool
+YupielTypeSystem::checkIndexTermNat(const YupielTermExpr& term,
+				    const Vector<BinderInfo>& ctx,
+				    MixfixModule* module)
+{
+  switch (term.kind)
+    {
+    case YupielTermExpr::LIT:
+    case YupielTermExpr::OPAQUE:
+      return true;
+    case YupielTermExpr::VAR:
+      {
+	const BinderInfo* binder = findBinder(ctx, term.var);
+	if (binder != 0)
+	  {
+	    YupielTypeExpr natApp;
+	    natApp.kind = YupielTypeExpr::SORT_APP;
+	    natApp.head = Token::encode("Nat");
+	    natApp.fullCode = natApp.head;
+	    return convertType(*binder->type, natApp, ctx, ctx, module);
+	  }
+	if (module != 0 && module->findSort(term.var) != 0)
+	  return term.var == Token::encode("Nat");
+	return true;
+      }
+    case YupielTermExpr::ADD:
+      for (const YupielTermExpr& part : term.args)
+	if (!checkIndexTermNat(part, ctx, module))
+	  return false;
+      return true;
+    }
+  return true;
+}
+
+bool
+YupielTypeSystem::checkIndexTermAgainst(const YupielTermExpr& term,
+					const YupielTypeExpr& elemType,
+					const Vector<BinderInfo>& ctx,
+					MixfixModule* module)
+{
+  switch (term.kind)
+    {
+    case YupielTermExpr::LIT:
+      return elemType.kind == YupielTypeExpr::SORT_APP &&
+	elemType.head == Token::encode("Nat");
+    case YupielTermExpr::OPAQUE:
+      return true;
+    case YupielTermExpr::VAR:
+      {
+	const BinderInfo* binder = findBinder(ctx, term.var);
+	if (binder != 0)
+	  return convertType(*binder->type, elemType, ctx, ctx, module);
+	return true;
+      }
+    case YupielTermExpr::ADD:
+      for (const YupielTermExpr& part : term.args)
+	if (!checkIndexTermAgainst(part, elemType, ctx, module))
+	  return false;
+      return true;
+    }
+  return true;
+}
+
+//
+//  Parse an index argument that names a type (single word, or a
+//  glued family application like Vec{Nat, n}) into a type
+//  expression, for dependent-parameter checking. Returns null
+//  for anything more compound (checks stay loose there).
+//
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::parseTypeWordOrApp(const std::string& text)
+{
+  std::string s;
+  for (char c : trim(text))
+    {
+      if (c != '`')
+	s += c;
+    }
+  if (s.empty())
+    return 0;
+  auto expr = std::make_unique<YupielTypeExpr>();
+  expr->kind = YupielTypeExpr::SORT_APP;
+  size_t brace = s.find('{');
+  if (brace != std::string::npos && brace > 0 &&
+      s.back() == '}' && s.find_first_of(" \t") == std::string::npos)
+    {
+      expr->head = Token::encode(s.substr(0, brace).c_str());
+      expr->fullCode = expr->head;
+      std::string inner = s.substr(brace + 1, s.size() - brace - 2);
+      if (!(trim(inner).empty()))
+	expr->indexArgs = splitTopLevel(inner, ',');
+      return expr;
+    }
+  if (s.find_first_of(" \t({[") == std::string::npos)
+    {
+      expr->head = Token::encode(s.c_str());
+      expr->fullCode = expr->head;
+      return expr;
+    }
+  return 0;
+}
+
 void
 YupielTypeSystem::considerTypeVar(int code, MixfixModule* module,
 				  const Vector<int>& bound, Vector<int>& out)
@@ -1083,8 +1745,24 @@ YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
 	    }
 	  return internNamedSort(module, expr.head, lineNr);
 	}
-      Sort* carrier = internNamedSort(module, expr.fullCode, lineNr);
-      registerCarrier(carrier, expr, ctx, module);
+	      //
+	      //	Intern by canonical (conversion-normalized) form:
+	      //	convertible types such as Vec{Nat, 1+1} and
+	      //	Vec{Nat, 2} share one carrier sort. The sort keeps
+	      //	the name of the first-seen spelling.
+	      //
+	      std::map<int, std::string> rename;
+	      int fresh = 0;
+	      std::string canon = "A:" + canonicalTypeString(expr, rename, fresh);
+	      std::map<std::string, Sort*>::const_iterator cit = internedSorts.find(canon);
+	      if (cit != internedSorts.end())
+		{
+		  registerCarrier(cit->second, expr, ctx, module);
+		  return cit->second;
+		}
+	      Sort* carrier = internNamedSort(module, expr.fullCode, lineNr);
+	      internedSorts[canon] = carrier;
+	      registerCarrier(carrier, expr, ctx, module);
       return carrier;
       }
     case YupielTypeExpr::UNIVERSE:
@@ -1092,7 +1770,9 @@ YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
     case YupielTypeExpr::PI:
     case YupielTypeExpr::SIGMA:
       {
-	std::string raw = exprToString(expr);
+	std::map<int, std::string> rename;
+	int fresh = 0;
+	std::string raw = canonicalTypeString(expr, rename, fresh);
 	std::string mangled = (expr.kind == YupielTypeExpr::PI) ? "Pi_" : "Sigma_";
 	for (char c : raw)
 	  {
@@ -1163,19 +1843,57 @@ YupielTypeSystem::classifyFragment(const std::string& raw,
 {
   CarrierFragment frag;
   frag.kind = CarrierFragment::GROUND;
-  std::string word = trim(raw);
-  while (!(word.empty()) && word.back() == '`')
-    word.pop_back();	// bubble artifact, cf. makeSortApp
-  frag.text = word;
-  if (word.empty())
+  frag.text = normalizeArgString(raw);
+  if (frag.text.empty())
     return frag;
-  int code = Token::encode(word.c_str());
-  if (findBinder(ctx, code) != 0)
+  //
+  //  Term-based classification first, on the normalized term:
+  //  literals are ground, a binder variable is schematic,
+  //  binder+1 is VARP1. (binder+k for k >= 2 keeps the legacy
+  //  unnamed-schematic treatment in the textual fallback below,
+  //  so the carrier lattice is unchanged for existing forms.)
+  //
+  YupielTermExpr term = normalizeTerm(parseTermArg(raw));
+  if (term.kind == YupielTermExpr::LIT)
+    return frag;
+  if (term.kind == YupielTermExpr::VAR &&
+      findBinder(ctx, term.var) != 0)
     {
       frag.kind = CarrierFragment::VAR;
-      frag.binder = word;
+      frag.binder = frag.text;
       return frag;
     }
+  if (term.kind == YupielTermExpr::ADD)
+    {
+      int varCount = 0;
+      int varCode = -1;
+      long constant = 0;
+      bool linear = true;
+      for (const YupielTermExpr& part : term.args)
+	{
+	  if (part.kind == YupielTermExpr::VAR)
+	    {
+	      ++varCount;
+	      varCode = part.var;
+	    }
+	  else if (part.kind == YupielTermExpr::LIT)
+	    constant += part.lit;
+	  else
+	    linear = false;
+	}
+      if (linear && varCount == 1 && constant == 1 &&
+	  findBinder(ctx, varCode) != 0)
+	{
+	  frag.kind = CarrierFragment::VARP1;
+	  frag.binder = Token::name(varCode);
+	  return frag;
+	}
+    }
+  //
+  //  Legacy textual fallback on the normalized fragment text.
+  //
+  const std::string& word = frag.text;
+  int code = Token::encode(word.c_str());
   if (word.size() > 2 && word.compare(word.size() - 2, 2, "+1") == 0)
     {
       std::string base = word.substr(0, word.size() - 2);
@@ -1186,10 +1904,6 @@ YupielTypeSystem::classifyFragment(const std::string& raw,
 	  return frag;
 	}
     }
-  //
-  //	Compound fragment mentioning a binder (n + m, ...):
-  //	schematic, over-approximated as ranging over all values.
-  //
   for (int i = 0; i < ctx.length(); ++i)
     {
       std::string name = Token::name(ctx[i].code);
@@ -1205,9 +1919,9 @@ YupielTypeSystem::classifyFragment(const std::string& raw,
   if (singleWord && word != "zero" && !isNumeralFragment(word, atLeastOne))
     {
       //
-      //	An undeclared single word in index position is a
-      //	schematic fragment (the `vars XS : Vec{n}` idiom),
-      //	not a value.
+      //  An undeclared single word in index position is a
+      //  schematic fragment (the `vars XS : Vec{n}` idiom),
+      //  not a value.
       //
       int lvl;
       Family fam;
@@ -1220,6 +1934,8 @@ YupielTypeSystem::classifyFragment(const std::string& raw,
     }
   return frag;
 }
+
+
 
 void
 YupielTypeSystem::registerCarrier(Sort* sort, YupielTypeExpr& expr,

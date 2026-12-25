@@ -86,6 +86,27 @@ struct YupielTypeExpr
   std::unique_ptr<YupielTypeExpr> codomain;	// PI/SIGMA
 };
 
+//
+//	Index arguments of family applications are terms: the n in
+//	Vec{A, n}, a in Id{A, a, b}, 1+1, zero. parseTermArg reads an
+//	argument string into this small term language: literals,
+//	binder/sort variables, flattened sums, and an opaque fallback
+//	for compound forms outside the arithmetic fragment (succ n,
+//	f(n), spaced forms), which keep the loose legacy checking.
+//
+struct YupielTermExpr
+{
+  enum Kind { LIT, VAR, ADD, OPAQUE };
+
+  YupielTermExpr() : kind(OPAQUE), lit(0), var(-1) {}
+
+  Kind kind;
+  long lit;			// LIT: value (zero parses to 0)
+  int var;			// VAR: token code of the variable/sort
+  std::string opaque;		// OPAQUE: trimmed source text
+  std::vector<YupielTermExpr> args;	// ADD: flattened operands
+};
+
 class YupielTypeSystem
 {
 public:
@@ -171,6 +192,31 @@ public:
 		MixfixModule* module, int lineNr);
   int countBinderUses(const YupielTypeExpr& expr, int binderCode);
   bool equalType(const YupielTypeExpr& a, const YupielTypeExpr& b);
+  //
+  //	Index-argument terms and conversion. normalizeTerm
+  //	evaluates and linearizes the arithmetic fragment: closed
+  //	sums fold to literals (1+1 becomes 2, zero becomes 0) and
+  //	a variable plus a numeral (n+1, n+1+1 becomes n+2) is the
+  //	normal form. convertType decides definitional equality of
+  //	types in binder contexts: congruence on family applications
+  //	and Pi/Sigma types (alpha-equivalence under binders via a
+  //	rename map), universe levels, binder-headed types, and
+  //	conversion of index terms. equalType is convertType with
+  //	empty contexts. Lowering interns carriers by canonical
+  //	(convertible) form, so convertible type expressions share
+  //	one carrier sort.
+  //
+  YupielTermExpr parseTermArg(const std::string& arg);
+  YupielTermExpr normalizeTerm(const YupielTermExpr& term);
+  YupielTermExpr normalizeTerm(const YupielTermExpr& term,
+			       const std::map<int, int>& rename);
+  std::string termToString(const YupielTermExpr& term);
+  bool convertTerm(const YupielTermExpr& a, const YupielTermExpr& b,
+		   const std::map<int, int>& rename);
+  bool convertType(const YupielTypeExpr& a, const YupielTypeExpr& b,
+		   const Vector<BinderInfo>& ctxA,
+		   const Vector<BinderInfo>& ctxB,
+		   MixfixModule* module);
   std::string exprToString(const YupielTypeExpr& expr);
 
   //
@@ -235,6 +281,31 @@ private:
 		   MixfixModule* module, int lineNr);
   const BinderInfo* findBinder(const Vector<BinderInfo>& ctx, int code) const;
   int countUsesInArgs(const YupielTypeExpr& expr, const std::string& binderName);
+  bool convertTypeRec(const YupielTypeExpr& a, const YupielTypeExpr& b,
+		      const Vector<BinderInfo>& ctxA,
+		      const Vector<BinderInfo>& ctxB,
+		      std::map<int, int>& rename,
+		      MixfixModule* module);
+  bool convertUniverseArg(const std::string& a, const std::string& b,
+			  const Vector<BinderInfo>& ctxA,
+			  const Vector<BinderInfo>& ctxB,
+			  const std::map<int, int>& rename);
+  std::string substituteWords(const std::string& text,
+			      const std::map<int, int>& rename);
+  std::string normalizeArgString(const std::string& arg);
+  std::string canonicalArgString(const std::string& arg,
+				 const std::map<int, int>& rename);
+  std::string canonicalTypeString(const YupielTypeExpr& expr,
+				  std::map<int, std::string>& rename,
+				  int& fresh);
+  bool checkIndexTermNat(const YupielTermExpr& term,
+			 const Vector<BinderInfo>& ctx,
+			 MixfixModule* module);
+  bool checkIndexTermAgainst(const YupielTermExpr& term,
+			     const YupielTypeExpr& elemType,
+			     const Vector<BinderInfo>& ctx,
+			     MixfixModule* module);
+  std::unique_ptr<YupielTypeExpr> parseTypeWordOrApp(const std::string& text);
 
   //
   //	One index fragment of an interned carrier (Nat, 0, n, n+1,

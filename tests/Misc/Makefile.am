@@ -50,7 +50,8 @@ TESTS = \
 	riverCrossing \
 	vectorLib \
 	matrixLib \
-	unicodeStringLib
+	unicodeStringLib \
+	conversionLib
 
 YUPIEL_FILES = \
 	directoryTest.ypl \
@@ -104,7 +105,8 @@ YUPIEL_FILES = \
 	riverCrossing.ypl \
 	vectorLib.ypl \
 	matrixLib.ypl \
-	unicodeStringLib.ypl
+	unicodeStringLib.ypl \
+	conversionLib.ypl
 
 RESULT_FILES = \
 	directoryTest.expected \
@@ -158,6 +160,7 @@ RESULT_FILES = \
 	riverCrossing.expected \
 	vectorLib.expected \
 	matrixLib.expected \
-	unicodeStringLib.expected
+	unicodeStringLib.expected \
+	conversionLib.expected
 
 EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

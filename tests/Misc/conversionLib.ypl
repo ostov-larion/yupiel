@@ -1,0 +1,87 @@
+set show timing off .
+set show advisories off .
+
+***
+*** Definitional conversion in the Yupiel type system:
+*** Vec{Nat, 1+1} is Vec{Nat, 2}, zero is 0, n+2 is n+1+1,
+*** and alpha-equivalent Pi types share one carrier sort.
+*** Index arguments are typed: Nat indices, Id element
+*** arguments and universe levels are all checked.
+***
+
+fmod CONVERSION is
+  protecting NAT .
+  protecting BOOL .
+
+  type Vec : Type Nat -> Type .
+  *** Id is built-in: Id : (A : Type) -> A -> A -> Type ***
+
+  op nil : -> Vec{A, zero} [ctor] .
+  op cons : (n : Nat) A Vec{A, n} -> Vec{A, n+1} [ctor] .
+
+  vars E : A .
+  vars ES : Vec{A, n} .
+  vars X Y : Nat .
+
+  op head : (n : Nat) Vec{A, n+1} -> A .
+  eq head(cons(E, ES)) = E .
+
+  op length : (n : Nat) Vec{A, n} -> Nat .
+  eq length(nil) = 0 .
+  eq length(cons(E, ES)) = s length(ES) .
+
+  ***
+  *** Vec{Nat, 1+1} is Vec{Nat, 2}: the closed sum folds during
+  *** elaboration, so two below defines the Vec{Nat, 2}
+  *** constructor and has length 2 through the generic length.
+  ***
+  op two : Nat Nat -> Vec{Nat, 1+1} [ctor] .
+  eq two(X, Y) = cons(X, cons(Y, nil)) .
+
+  ***
+  *** n+2 is n+1+1: cast is the identity between convertible
+  *** types, so the equation typechecks with no coercion.
+  ***
+  op cast : (n : Nat) Vec{A, n+2} -> Vec{A, n+1+1} .
+  eq cast(ES) = ES .
+
+  ***
+  *** Positive controls for index checking: all silent.
+  ***
+  op okNat : (n : Nat) -> Vec{Nat, n+1+1} .
+  op okId : (x : Nat) -> Id{Nat, x+1, 0} .
+  op okId2 : (x : Nat) -> Id{Bool, true, false} .
+  op okLevel : (B : Type) -> Vec{B, 0} .
+
+  ***
+  *** Alpha-equivalent Pi types intern to one carrier sort:
+  *** pf and qf differ only in the binder name.
+  ***
+  op pf : (x : Nat) => Vec{Nat, x} -> Nat .
+  op qf : (y : Nat) => Vec{Nat, y} -> Nat .
+
+endfm
+
+select CONVERSION .
+
+red head(two(5, 6)) .
+red length(two(5, 6)) .
+red length(cast(cons(7, cons(8, nil)))) .
+red length(nil) .
+red head(cons(9, nil)) .
+
+***
+*** Negative probes: each bad declaration below warns once.
+*** The bad Nat index, the bad Id element argument and the
+*** bad universe level are all rejected by the checker.
+***
+
+fmod CONVERSION-NEG is
+  protecting NAT .
+  protecting BOOL .
+  type Vec2 : Type Nat -> Type .
+  op badNat : (b : Bool) -> Vec2{Nat, b} .
+  op badId : (x : Bool) -> Id{Nat, x, 0} .
+  op badLevel : (B : Type1) -> Vec2{B, 0} .
+endfm
+quit
