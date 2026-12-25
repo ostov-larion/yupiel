@@ -25,6 +25,11 @@
 //
 #ifndef _hottType_hh_
 #define _hottType_hh_
+
+// Forward declarations (must be before moduleItem.hh)
+class Module;
+
+#include "interface.hh"
 #include "namedEntity.hh"
 #include "lineNumber.hh"
 #include "moduleItem.hh"

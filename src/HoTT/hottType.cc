@@ -130,6 +130,9 @@ operator<<(ostream& s, const HoTTType* type)
   if (type == 0)
     s << "null";
   else
-    s << type->getName();
+    {
+      // Use NamedEntity output (requires library-provided operator<<)
+      s << static_cast<const NamedEntity*>(type);
+    }
   return s;
 }
