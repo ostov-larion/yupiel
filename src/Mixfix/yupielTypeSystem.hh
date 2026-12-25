@@ -190,6 +190,31 @@ public:
   //	operators such as cons : Nat Vec{Nat, n} -> Vec{Nat, n+1}.
   //
   std::vector<std::pair<Sort*, Sort*> > carrierSubsorts();
+
+  //
+  //	Free sort names in a signature of a dependent module are
+  //	implicit type variables (the A in Vec{A, n+1} -> A, or in
+  //	vars X : A): they are seeded as universe binders during
+  //	checking and lowering, exactly like explicit (A : Type)
+  //	telescope binders. These helpers collect them, test bare
+  //	universe-binder types, and report whether the module uses
+  //	dependent families at all (the gate that keeps every
+  //	implicit-variable behaviour out of legacy modules).
+  //
+  Vector<int> implicitTypeVarCodes(const Vector<TypeInput>& types,
+				   MixfixModule* module);
+  bool isBareUniverseBinder(const Vector<Token>& tokens, bool kindFlag,
+			    const Vector<BinderInfo>& ctx);
+  bool hasDependentFamilies(MixfixModule* module);
+
+  //
+  //	Universe carrier sorts (flagged Sort::isUniverseTop())
+  //	become tops of the importing module's sort graph -- every
+  //	sort is a subsort of each -- which is what lets a ground
+  //	element term (true : Bool) fill the element argument of a
+  //	fully generic operator. See
+  //	SyntacticPreModule::insertUniverseTopEdges().
+  //
   bool isFamilyHead(MixfixModule* module, int headCode);
 
   //
@@ -235,6 +260,12 @@ private:
 				   MixfixModule* module);
   void registerCarrier(Sort* sort, YupielTypeExpr& expr,
 		       const Vector<BinderInfo>& ctx, MixfixModule* module);
+  Sort* internUniverseSort(MixfixModule* module, int level, int lineNr,
+			       bool carrierUse);
+  void considerTypeVar(int code, MixfixModule* module,
+		       const Vector<int>& bound, Vector<int>& out);
+  void collectCandidates(YupielTypeExpr& expr, MixfixModule* module,
+			 const Vector<int>& bound, Vector<int>& out);
 
   std::map<int, Family> localFamilies;
   std::map<std::string, Sort*> internedSorts;

@@ -25,6 +25,40 @@
 //
 
 void
+SyntacticPreModule::insertUniverseTopEdges()
+{
+  Vector<Sort*> universes;
+  for (Sort* s : flatModule->getSorts())
+    if (s->isUniverseTop())
+      universes.append(s);
+  if (universes.empty())
+    return;
+  bool changed = false;
+  for (Sort* u : universes)
+    {
+      for (Sort* s : flatModule->getSorts())
+	{
+	  if (s == u || s->index() == Sort::KIND)
+	    continue;	// kind sorts stay attached to their own
+			// component (donated declarations refer to
+			// them); edges below them would also cycle
+			// through the universe sort's own kind sort
+	  bool duplicate = false;
+	  for (Sort* t : s->getSupersorts())
+	    if (t == u)
+	      { duplicate = true; break; }
+	  if (!duplicate)
+	    {
+	      u->insertSubsort(s);
+	      changed = true;
+	    }
+	}
+    }
+  if (changed)
+    flatModule->recomputeConnectedComponents();
+}
+
+void
 SyntacticPreModule::process()
 {
   flatModule = new VisibleModule(id(), getModuleType(), ImportModule::TEXT, getOwner());
@@ -84,6 +118,7 @@ be patched up and thus it cannot be used or imported.");
   //	Handle ops and vars.
   //
   flatModule->importOps();
+  insertUniverseTopEdges();
   computeOpTypes();
   processOps();
   if (flatModule->isBad())
@@ -335,8 +370,13 @@ SyntacticPreModule::checkOpTypes()
       //	the same signature keep the exact legacy treatment.
       //
       Vector<int> binderCodes;
+      Vector<YupielTypeSystem::TypeInput> inputs;
       for (const Type& type : def.types)
 	{
+	  YupielTypeSystem::TypeInput input;
+	  input.tokens = type.tokens;
+	  input.kind = type.kind;
+	  inputs.append(input);
 	  if (!typeSystem.isLegacyType(type.tokens, type.kind, flatModule))
 	    {
 	      auto expr = typeSystem.parseType(type.tokens, type.kind);
@@ -344,6 +384,15 @@ SyntacticPreModule::checkOpTypes()
 		binderCodes.append(expr->binder);
 	    }
 	}
+      //
+      //	Free sort names in a dependent module's signature are
+      //	implicit type variables (the A in Vec{A, n+1} -> A, or
+      //	in vars X : A): seeded as universe binders by the
+      //	checker and by computeOpTypes, so the legacy check
+      //	must skip them here as well.
+      //
+      for (int code : typeSystem.implicitTypeVarCodes(inputs, flatModule))
+	binderCodes.append(code);
       for (Index i = 0; i < nrTypes; ++i)
 	{
 	  Index argPosition = i + 1;
@@ -365,14 +414,6 @@ SyntacticPreModule::checkOpTypes()
 	}
       if (nrTypes > 0)
 	{
-	  Vector<YupielTypeSystem::TypeInput> inputs;
-	  for (const Type& type : def.types)
-	    {
-	      YupielTypeSystem::TypeInput input;
-	      input.tokens = type.tokens;
-	      input.kind = type.kind;
-	      inputs.append(input);
-	    }
 	  int lineNr = def.types[0].tokens.empty() ? getLineNumber() :
 	    def.types[0].tokens[0].lineNumber();
 	  if (!typeSystem.checkOpSignature(inputs, flatModule, lineNr))
@@ -413,6 +454,14 @@ SyntacticPreModule::checkOpTypes()
       if (!duplicate)
 	edge.second->insertSubsort(edge.first);
     }
+  //
+  //	Universe-top edges are NOT inserted here: they would merge
+  //	every connected component into one before importOps(),
+  //	which breaks imported-operator clash detection (the two
+  //	_xor_ declarations of BOOL-OPS/NAT). They are inserted in
+  //	process() after importOps(), followed by a component
+  //	recomputation; see insertUniverseTopEdges() there.
+  //
 }
 
 void
@@ -440,6 +489,35 @@ SyntacticPreModule::computeOpTypes()
       //
       Vector<YupielTypeSystem::BinderInfo> ctx;
       std::vector<std::unique_ptr<YupielTypeExpr> > keepAlive;
+      //
+      //	Seed implicit type variables (free sort names in this
+      //	signature) as universe binders, so bare uses -- the A in
+      //	-> A, or in vars X : A -- lower to the universe sort
+      //	exactly as during checking.
+      //
+      {
+	Vector<YupielTypeSystem::TypeInput> inputs;
+	for (const Type& type : def.types)
+	  {
+	    YupielTypeSystem::TypeInput input;
+	    input.tokens = type.tokens;
+	    input.kind = type.kind;
+	    inputs.append(input);
+	  }
+	for (int code : typeSystem.implicitTypeVarCodes(inputs, flatModule))
+	  {
+	    auto expr = std::make_unique<YupielTypeExpr>();
+	    expr->kind = YupielTypeExpr::UNIVERSE;
+	    expr->universe = 0;
+	    YupielTypeSystem::BinderInfo info;
+	    info.code = code;
+	    info.type = expr.get();
+	    info.usage = YUP_UNRESTRICTED;
+	    info.level = 1;
+	    ctx.append(info);
+	    keepAlive.push_back(std::move(expr));
+	  }
+      }
       def.domainAndRange.clear();
       for (Index i = 0; i < nrTypes; ++i)
 	{
@@ -498,6 +576,19 @@ SyntacticPreModule::computeType(const Type& type,
   //	the Yupiel type system to their interned carrier sorts. Plain
   //	sorts and [kind] types keep the legacy lowering below.
   //
+  //
+  //	A bare universe binder (explicit telescope binder or
+  //	implicit type variable) used as a type -- the A in
+  //	vars X : A or -> A -- lowers through the type system even
+  //	though the single token looks like a legacy plain sort.
+  //
+  if (typeSystem.isBareUniverseBinder(type.tokens, type.kind, ctx))
+    {
+      auto expr = typeSystem.parseType(type.tokens, type.kind);
+      int lineNr = type.tokens.empty() ? getLineNumber() :
+	type.tokens[0].lineNumber();
+      return typeSystem.lowerType(*expr, ctx, flatModule, lineNr);
+    }
   if (!typeSystem.isLegacyType(type.tokens, type.kind, flatModule))
     {
       auto expr = typeSystem.parseType(type.tokens, type.kind);

@@ -5,7 +5,7 @@ result NzNat: 5
 ==========================================
 reduce in VECTOR : tail(cons(5, cons(6, nil))) .
 rewrites: 1
-result Vec{Nat,n+1}: cons(6, nil)
+result Vec{A,n+1}: cons(6, nil)
 ==========================================
 reduce in VECTOR : length(cons(1, cons(2, cons(3, nil)))) .
 rewrites: 4
@@ -34,4 +34,20 @@ result NzNat: 3
 reduce in VECTOR : sum(append(cons(1, nil), cons(2, cons(3, nil)))) .
 rewrites: 9
 result NzNat: 6
+==========================================
+reduce in BOOL-VECTOR : head(cons(true, cons(false, nil))) .
+rewrites: 1
+result Bool: true
+==========================================
+reduce in BOOL-VECTOR : head(tail(cons(true, cons(false, nil)))) .
+rewrites: 2
+result Bool: false
+==========================================
+reduce in BOOL-VECTOR : length(cons(true, cons(false, nil))) .
+rewrites: 3
+result NzNat: 2
+==========================================
+reduce in BOOL-VECTOR : head(append(cons(true, nil), cons(false, nil))) .
+rewrites: 3
+result Bool: true
 Bye.

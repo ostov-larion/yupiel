@@ -1,22 +1,34 @@
 ***
 *** VECTOR -- length-indexed vectors, Vec{A, n} with element
 *** type A and length n, in the Yupiel dependent type system
-*** See TYPESYSTEM.md. This module ships the Nat instance,
-*** Vec{Nat, n}; unicode-string.ypl ships the Char instance
-*** Vec{Char, n} -- a Unicode string of length n -- and
-*** matrix.ypl builds matrices over Vec{Nat, n}.
+*** See TYPESYSTEM.md.
+***
+*** The constructors nil/cons and the operations head, tail,
+*** append and length are element-generic: a single
+*** declaration serves every element type -- Nat, Bool,
+*** Char, ... -- the element argument A ranging over the
+*** universe Type0. sum and sumLin are the Nat instance
+*** operations, and one/pair are the Nat ground constructors
+*** for Vec{Nat, 1} and Vec{Nat, 2}. unicode-string.ypl
+*** builds length-indexed Char strings over Vec{Char, n}
+*** reusing the Vec family declared here, and matrix.ypl
+*** builds matrices over Vec{Nat, n}.
 ***
 *** Operators are declared once, generically in the length,
 *** in the style of LIST{X} in the prelude. Telescope binders
 *** are type-level only, so the declaration
 ***
-***   op cons : (n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1} [ctor] .
+***   op cons : (n : Nat) A Vec{A, n} -> Vec{A, n+1} [ctor] .
 ***
 *** is the two-argument constructor cons(5, nil) at term
-*** level. Ground carriers Vec{Nat, k} are subsorts of the
-*** schematic carriers Vec{Nat, n} and Vec{Nat, n+1} covering
-*** them, so ground terms parse through the generic
-*** operators and the equations below compute.
+*** level. Ground carriers Vec{A, k} are subsorts of the
+*** schematic carriers Vec{A, n} and Vec{A, n+1} covering
+*** them, and every ground element sort is a subsort of the
+*** universe Type0, so ground terms of any element type
+*** parse through the generic operators and the equations
+*** below compute. The Nat operations match their element
+*** argument at sort Nat and their tail at the generic
+*** carrier Vec{A, n}.
 ***
 
 fmod VECTOR is
@@ -24,30 +36,32 @@ fmod VECTOR is
 
   type Vec : Type Nat -> Type .
 
-  op nil : -> Vec{Nat, 0} [ctor] .
-  op cons : (n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1} [ctor] .
+  op nil : -> Vec{A, zero} [ctor] .
+  op cons : (n : Nat) A Vec{A, n} -> Vec{A, n+1} [ctor] .
+
+  vars E : A .
+  vars ES : Vec{A, n} .
+  vars FS : Vec{A, m} .
+
+  op head : (n : Nat) Vec{A, n+1} -> A .
+  eq head(cons(E, ES)) = E .
+
+  op tail : (n : Nat) Vec{A, n+1} -> Vec{A, n} .
+  eq tail(cons(E, ES)) = ES .
+
+  op append : (n : Nat) (m : Nat) Vec{A, n} Vec{A, m} -> Vec{A, n+m} .
+  eq append(nil, FS) = FS .
+  eq append(cons(E, ES), FS) = cons(E, append(ES, FS)) .
+
+  op length : (n : Nat) Vec{A, n} -> Nat .
+  eq length(nil) = 0 .
+  eq length(cons(E, ES)) = s length(ES) .
 
   vars X Y : Nat .
-  vars XS : Vec{Nat, n} .
-  vars YS : Vec{Nat, m} .
-
-  op head : (n : Nat) Vec{Nat, n+1} -> Nat .
-  eq head(cons(X, XS)) = X .
-
-  op tail : (n : Nat) Vec{Nat, n+1} -> Vec{Nat, n} .
-  eq tail(cons(X, XS)) = XS .
-
-  op append : (n : Nat) (m : Nat) Vec{Nat, n} Vec{Nat, m} -> Vec{Nat, n+m} .
-  eq append(nil, YS) = YS .
-  eq append(cons(X, XS), YS) = cons(X, append(XS, YS)) .
-
-  op length : (n : Nat) Vec{Nat, n} -> Nat .
-  eq length(nil) = 0 .
-  eq length(cons(X, XS)) = s length(XS) .
 
   op sum : (n : Nat) Vec{Nat, n} -> Nat .
   eq sum(nil) = 0 .
-  eq sum(cons(X, XS)) = X + sum(XS) .
+  eq sum(cons(X, ES)) = X + sum(ES) .
 
   ***
   *** Ground constructors for the carriers Vec{Nat, 1} and
@@ -65,5 +79,5 @@ fmod VECTOR is
   ***
   op sumLin : (n : Nat) !Vec{Nat, n} -> Nat .
   eq sumLin(nil) = 0 .
-  eq sumLin(cons(X, XS)) = X + sumLin(XS) .
+  eq sumLin(cons(X, ES)) = X + sumLin(ES) .
 endfm

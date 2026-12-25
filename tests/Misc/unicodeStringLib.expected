@@ -8,11 +8,11 @@ rewrites: 3
 result NzNat: 2
 ==========================================
 reduce in UNICODE-STRING : toString(ucons("a", ucons("b", unil))) .
-rewrites: 6
+rewrites: 8
 result String: "ab"
 ==========================================
 reduce in UNICODE-STRING : toString(uappend(ucons("x", unil), ucons("y",
     unil))) .
-rewrites: 8
+rewrites: 10
 result String: "xy"
 Bye.

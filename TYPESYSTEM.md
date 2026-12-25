@@ -119,14 +119,18 @@ the kernel and meta-level can inspect it
 
 ## Standard library
 
-* `vector.ypl` (`VECTOR`) — the `Vec` family with the Nat
-  instance `Vec{Nat, n}`: `nil`, `cons`, `head`, `tail`,
-  `append`, `length`, `sum`, the ground constructors `one` and
-  `pair`, and a linear fold `sumLin`.
-* `unicode-string.ypl` (`UNICODE-STRING`) — a Unicode string of
-  length `n` is literally `Vec{Char, n}`: `unil`, `ucons`,
-  `uhead`, `utail`, `uappend`, `ulength`, and `toString`
-  converting to the legacy flat `String` sort.
+* `vector.ypl` (`VECTOR`) — the `Vec` family. The constructors
+  `nil`/`cons` and the operations `head`, `tail`, `append` and
+  `length` are element-generic (`Vec{A, n}`, the element
+  argument ranging over the universe `Type0`), so one
+  declaration serves every element type; `sum`, `sumLin` and
+  the ground constructors `one` and `pair` are the Nat
+  instance operations over `Vec{Nat, n}`.
+* `unicode-string.ypl` (`UNICODE-STRING`, plus the small
+  `CHAR-APPEND` helper) — a Unicode string of length `n` is
+  literally `Vec{Char, n}`: `unil`, `ucons`, `uhead`, `utail`,
+  `uappend`, `ulength`, and `toString` converting to the
+  legacy flat `String` sort.
 * `matrix.ypl` (`MATRIX`) — the `Mat{A, r, c}` family with the
   Nat instance, 2x2 constructors `mk22`, `entry`, and
   matrix-times-vector `applyVec` over `Vec{Nat, 2}`, plus
