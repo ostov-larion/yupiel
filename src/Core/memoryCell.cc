@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -433,14 +433,14 @@ MemoryCell::showResources(ostream& s, ostream* latexStream)
 	{
 	  *latexStream << "\\par\\begin{tabular}{@{}ll}\n";
 
-	  *latexStream << "\\maudeResponse{Time: }\\maudeNumber{" <<  userTime <<
-	    " s}\\maudeResponse{ user / }\\maudeNumber{" <<  sysTime << " s}\\maudeResponse{ system} &\n" <<
-	    "\\maudeResponse{Context switches: }\\maudeNumber{" <<  usage.ru_nvcsw <<
-	    "}\\maudeResponse{ voluntary / }\\maudeNumber{" <<  usage.ru_nivcsw << "}\\maudeResponse{ involuntary} \\\\\n";
+	  *latexStream << "\\yupielResponse{Time: }\\yupielNumber{" <<  userTime <<
+	    " s}\\yupielResponse{ user / }\\yupielNumber{" <<  sysTime << " s}\\yupielResponse{ system} &\n" <<
+	    "\\yupielResponse{Context switches: }\\yupielNumber{" <<  usage.ru_nvcsw <<
+	    "}\\yupielResponse{ voluntary / }\\yupielNumber{" <<  usage.ru_nivcsw << "}\\yupielResponse{ involuntary} \\\\\n";
 
-	  *latexStream << "\\maudeResponse{Maximum resident size: }\\maudeNumber{" << p.first << " " << p.second << "} &\n" <<
-	    "\\maudeResponse{Page faults: }\\maudeNumber{" <<  usage.ru_majflt << "}\\maudeResponse{ major / }" <<
-	    "\\maudeNumber{" << usage.ru_minflt << "}\\maudeResponse{ minor}\n";
+	  *latexStream << "\\yupielResponse{Maximum resident size: }\\yupielNumber{" << p.first << " " << p.second << "} &\n" <<
+	    "\\yupielResponse{Page faults: }\\yupielNumber{" <<  usage.ru_majflt << "}\\yupielResponse{ major / }" <<
+	    "\\yupielNumber{" << usage.ru_minflt << "}\\yupielResponse{ minor}\n";
 
 	  *latexStream << "\\end{tabular}\n";
 	}

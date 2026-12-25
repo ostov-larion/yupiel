@@ -8,7 +8,7 @@ Bug fixes
 platforms.
 
 (2) Bugs in processing of strategies in parameterized views, found and
-fixed by Rubén. See /tests/StrategyLanguage/parameterization.maude
+fixed by Rubén. See /tests/StrategyLanguage/parameterization.ypl
 
 (3) A bug where the irredundant prefix to the unify command was not
 being echoed.
@@ -21,7 +21,7 @@ Mac. Found by Yati Phyo (yatiphyo@jaist.ac.jp).
 
 (5) The hook
 	 op-hook startSymbol			(start : ~> Base)
-was missing from file.maude with the result that setPosition() could
+was missing from file.ypl with the result that setPosition() could
 not use the start of a file as the base for seeking.
 
 (6) A bug in irredundant unifier generation where the last variable

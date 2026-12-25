@@ -1,0 +1,60 @@
+***
+*** Dependent length-indexed vectors with affine/linear
+*** usage annotations. See TYPESYSTEM.md for the design.
+***
+*** Run with:  yupiel examples/dependent-affine.ypl
+***
+
+fmod DEPENDENT-AFFINE is
+  protecting NAT .
+
+  ***
+  *** A dependent type family, declared with `type`:
+  *** Vec{A, n} is the type of vectors of length n over the
+  *** element type A. Plain sorts stay primitive atoms --
+  *** sort Nat comes from NAT -- while families are `type`
+  *** declarations, not sorts.
+  ***
+  type Vec : Type Nat -> Type .
+
+  ***
+  *** Constructors, generic in the length. The telescope
+  *** binder (n : Nat) is type-level only, so cons is the
+  *** two-argument constructor cons(5, nil) at term level,
+  *** exactly like the operators of LIST{X} in the prelude.
+  ***
+  op nil : -> Vec{Nat, 0} [ctor] .
+  op cons : (n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1} [ctor] .
+
+  vars X : Nat .
+  vars XS : Vec{Nat, n} .
+  vars YS : Vec{Nat, m} .
+
+  op head : (n : Nat) Vec{Nat, n+1} -> Nat .
+  eq head(cons(X, XS)) = X .
+
+  op tail : (n : Nat) Vec{Nat, n+1} -> Vec{Nat, n} .
+  eq tail(cons(X, XS)) = XS .
+
+  op append : (n : Nat) (m : Nat) Vec{Nat, n} Vec{Nat, m} -> Vec{Nat, n+m} .
+  eq append(nil, YS) = YS .
+  eq append(cons(X, XS), YS) = cons(X, append(XS, YS)) .
+
+  ***
+  *** Affine/linear usage: the !Vec{Nat, n} argument of
+  *** sumLin must be consumed exactly once, which the fold
+  *** does; the ?Vec{Nat, n} argument of dropAff may be
+  *** consumed at most once, and is discarded. No prefix
+  *** means unrestricted use, as in head/tail/append.
+  ***
+  op sumLin : (n : Nat) !Vec{Nat, n} -> Nat .
+  eq sumLin(nil) = 0 .
+  eq sumLin(cons(X, XS)) = X + sumLin(XS) .
+
+  op dropAff : (n : Nat) ?Vec{Nat, n} -> Nat .
+  eq dropAff(XS) = 0 .
+endfm
+
+red head(cons(5, cons(6, nil))) .
+red sumLin(cons(1, cons(2, cons(3, nil)))) .
+red dropAff(cons(9, nil)) .

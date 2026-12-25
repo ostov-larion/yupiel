@@ -1,0 +1,22 @@
+set show timing off .
+set show advisories off .
+
+***
+*** Test the VECTOR library module: length-indexed vectors
+*** Vec{Nat, n} with operators generic in the length.
+*** See src/Main/vector.ypl.
+***
+
+load vector .
+
+select VECTOR .
+
+red head(cons(5, cons(6, nil))) .
+red tail(cons(5, cons(6, nil))) .
+red length(cons(1, cons(2, cons(3, nil)))) .
+red sum(cons(1, cons(2, cons(3, nil)))) .
+red sumLin(cons(1, cons(2, nil))) .
+red head(pair(5, 6)) .
+red head(tail(pair(5, 6))) .
+red length(append(cons(1, nil), cons(2, cons(3, nil)))) .
+red sum(append(cons(1, nil), cons(2, cons(3, nil)))) .

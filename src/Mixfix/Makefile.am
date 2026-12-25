@@ -61,7 +61,7 @@ libmixfix_a_SOURCES = \
 	syntacticPreModule.cc \
 	symbolType.cc \
 	xmlBuffer.cc \
-	maudemlBuffer.cc \
+	yupielmlBuffer.cc \
 	interpreter.cc \
 	moduleDatabase.cc \
 	viewDatabase.cc \
@@ -79,7 +79,7 @@ libmixfix_a_SOURCES = \
 	freshVariableSource.cc \
 	variableGenerator.cc \
 	objectConstructorSymbol.cc \
-	maudeLatexBuffer.cc \
+	yupielLatexBuffer.cc \
 	resultSymbol.cc \
 	moduleResultSymbol.cc \
 	viewResultSymbol.cc \
@@ -140,6 +140,7 @@ EXTRA_DIST = \
 	ooView.cc \
 	ooRenaming.cc \
 	process.cc \
+	yupielTypeSystem.cc \
 	fixUp.cc \
 	ops.cc \
 	command.cc \
@@ -220,7 +221,7 @@ noinst_HEADERS = \
 	lexerAux.hh \
 	loopSymbol.hh \
 	global.hh \
-	maudemlBuffer.hh \
+	yupielmlBuffer.hh \
 	metadataStore.hh \
 	printAttribute.hh \
 	mixfix.hh \
@@ -230,6 +231,7 @@ noinst_HEADERS = \
 	viewDatabase.hh \
 	preModule.hh \
 	syntacticPreModule.hh \
+	yupielTypeSystem.hh \
 	profileModule.hh \
 	quotedIdentifierDagNode.hh \
 	quotedIdentifierOpSymbol.hh \
@@ -254,7 +256,7 @@ noinst_HEADERS = \
 	parameterDatabase.hh \
 	objectConstructorSymbol.hh \
 	statementTransformer.hh \
-	maudeLatexBuffer.hh \
+	yupielLatexBuffer.hh \
 	printSettings.hh \
 	resultSymbol.hh \
 	moduleResultSymbol.hh \

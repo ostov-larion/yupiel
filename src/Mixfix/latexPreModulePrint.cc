@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2023-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -30,9 +30,9 @@ SyntacticPreModule::latexSortTokenVector(ostream& s, const Vector<Token>& sorts)
   for (const Token& t : sorts)
     {
       int code = t.code();
-      s << "\\maudeSpace";
+      s << "\\yupielSpace";
       if (code == lessThan)
-	s << "\\maudeLessThan";
+	s << "\\yupielLessThan";
       else
 	s << MixfixModule::latexSort(code, flatModule);
     }
@@ -43,13 +43,13 @@ SyntacticPreModule::latexType(ostream& s, const Type& type)
 {
   if (type.kind)
     {
-      const char* sep = "\\maudeLeftBracket";
+      const char* sep = "\\yupielLeftBracket";
       for (const Token& t : type.tokens)
 	{
 	  s << sep << MixfixModule::latexSort(t.code(), flatModule);
-	  sep = "\\maudeComma";
+	  sep = "\\yupielComma";
 	}
-      s << "\\maudeRightBracket";
+      s << "\\yupielRightBracket";
     }
   else
     s << MixfixModule::latexSort(type.tokens[0].code(), flatModule);
@@ -59,64 +59,64 @@ void
 SyntacticPreModule::latexShowModule(ostream& s)
 {
   MixfixModule::ModuleType type = getModuleType();
-  s << "\\par\\maudeKeyword{" << MixfixModule::moduleTypeString(type) << "}\\maudeSpace";
-  s << "\\maudeModule{" << Token::latexName(id()) << "}";
+  s << "\\par\\yupielKeyword{" << MixfixModule::moduleTypeString(type) << "}\\yupielSpace";
+  s << "\\yupielModule{" << Token::latexName(id()) << "}";
   Index nrParameters = getNrParameters();
   if (nrParameters > 0)
     {
-      s << "$\\maudeLeftBrace\\maudeParameter{" << Token::latexName(getParameterName(0)) << "}\\maudeParameterColon";
+      s << "$\\yupielLeftBrace\\yupielParameter{" << Token::latexName(getParameterName(0)) << "}\\yupielParameterColon";
       getParameter(0)->latexPrint(s);
       for (Index i = 1; i < nrParameters; ++i)
 	{
-	  s << "\\maudeComma\\maudeParameter{" << Token::latexName(getParameterName(i)) << "}\\maudeParameterColon";
+	  s << "\\yupielComma\\yupielParameter{" << Token::latexName(getParameterName(i)) << "}\\yupielParameterColon";
 	  getParameter(i)->latexPrint(s);
 	}
-      s << "\\maudeRightBrace$";
+      s << "\\yupielRightBrace$";
     }
-  s << "\\maudeSpace\\maudeKeyword{is}\n";
+  s << "\\yupielSpace\\yupielKeyword{is}\n";
 
   Index nrImports = getNrImports();
   for (Index i = 0; i < nrImports; ++i)
     {
-      s << "\\par$\\maudeIndent";
+      s << "\\par$\\yupielIndent";
       if (type != MixfixModule::MAKE_STATEMENT)
-	s << "\\maudeKeyword{" << ImportModule::importModeString(getImportMode(i)) << "}\\maudeSpace";
+	s << "\\yupielKeyword{" << ImportModule::importModeString(getImportMode(i)) << "}\\yupielSpace";
       getImport(i)->latexPrint(s, flatModule);
-      s << ((type == MixfixModule::MAKE_STATEMENT) ? "$\n" : "$\\maudeEndStatement\n");
+      s << ((type == MixfixModule::MAKE_STATEMENT) ? "$\n" : "$\\yupielEndStatement\n");
     }
 
   for (const Vector<Token>& sorts : sortDecls)
     {
-      s << "\\par$\\maudeIndent\\maudeKeyword{sort" << pluralize(sorts.size()) << "}";
+      s << "\\par$\\yupielIndent\\yupielKeyword{sort" << pluralize(sorts.size()) << "}";
       latexSortTokenVector(s, sorts);
-      s << "$\\maudeEndStatement\n";
+      s << "$\\yupielEndStatement\n";
     }
 
   for (const Vector<Token>& subsorts : subsortDecls)
     {
-      s << "\\par$\\maudeIndent\\maudeKeyword{subsort" << pluralize(subsorts.size() - 2) << "}";
+      s << "\\par$\\yupielIndent\\yupielKeyword{subsort" << pluralize(subsorts.size() - 2) << "}";
       latexSortTokenVector(s, subsorts);
-      s << "$\\maudeEndStatement\n";
+      s << "$\\yupielEndStatement\n";
     }
 
   for (const ClassDecl& classDecl : classDecls)
     {
-      s << "\\par$\\maudeIndent\\maudeKeyword{class}\\maudeSpace" << MixfixModule::latexSort(classDecl.name.code(), flatModule);
-      const char* sep = "\\maudePipe";
+      s << "\\par$\\yupielIndent\\yupielKeyword{class}\\yupielSpace" << MixfixModule::latexSort(classDecl.name.code(), flatModule);
+      const char* sep = "\\yupielPipe";
       for (const AttributePair& p : classDecl.attributes)
 	{
 	  s << sep << Token::latexIdentifier(p.attributeName.code()) << ":";
 	  latexType(s, p.type);
-	  sep = "\\maudeComma";
+	  sep = "\\yupielComma";
 	}
-      s << "$\\maudeEndStatement\n";
+      s << "$\\yupielEndStatement\n";
     }
 
   for (const Vector<Token>& subclass : subclassDecls)
     {
-      s << "\\par$\\maudeIndent\\maudeKeyword{" << ((subclass.size() <= 3) ? "subclass" : "subclasses") << "}";
+      s << "\\par$\\yupielIndent\\yupielKeyword{" << ((subclass.size() <= 3) ? "subclass" : "subclasses") << "}";
       latexSortTokenVector(s, subclass);
-      s << "$\\maudeEndStatement\n";
+      s << "$\\yupielEndStatement\n";
     }
 
   bool follow = false;
@@ -134,7 +134,7 @@ SyntacticPreModule::latexShowModule(ostream& s)
       //
       if (!follow)
 	{
-	  s << "\\par$\\maudeIndent\\maudeKeyword{";
+	  s << "\\par$\\yupielIndent\\yupielKeyword{";
 	  if (basicType == SymbolType::VARIABLE)
 	    s << "var";
 	  else if (st.hasFlag(SymbolType::MSG_STATEMENT))
@@ -142,7 +142,7 @@ SyntacticPreModule::latexShowModule(ostream& s)
 	  else
 	    s << "op";
 	  s << (newFollow ? "s}" : "}");
-	  s << "\\maudeSpace";
+	  s << "\\yupielSpace";
 	}
       //
       //	Deal with variable/message/operator name.
@@ -167,10 +167,10 @@ SyntacticPreModule::latexShowModule(ostream& s)
 	      //	Not a variable, no arguments, and looks like a parameterized constant or constant message.
 	      //
 	      if (multiDecl)
-		s << "\\maudeLeftParen";
+		s << "\\yupielLeftParen";
 	      s << flatModule->latexStructuredConstant(id);
 	      if (multiDecl)
-		s << "\\maudeRightParen";
+		s << "\\yupielRightParen";
 	    }
 	  else
 	    {
@@ -182,11 +182,11 @@ SyntacticPreModule::latexShowModule(ostream& s)
 	}
       follow = newFollow;
       if (follow)
-	s << "\\maudeSpace";
+	s << "\\yupielSpace";
       else
 	{
 	  latexOpDef(s, opDef);
-	  s << "$\\maudeEndStatement\n";
+	  s << "$\\yupielEndStatement\n";
 	}
     }
   
@@ -195,11 +195,11 @@ SyntacticPreModule::latexShowModule(ostream& s)
   
   for (const Vector<Token>& tokens : statements)
     {
-      s << "\\par$\\maudeIndent\\maudeKeyword{" << tokens[0] << "}\\maudeSpace" <<
-	MixfixModule::latexTokenVector(tokens, 1, tokens.size() - 1) << "$\\maudeEndStatement\n";
+      s << "\\par$\\yupielIndent\\yupielKeyword{" << tokens[0] << "}\\yupielSpace" <<
+	MixfixModule::latexTokenVector(tokens, 1, tokens.size() - 1) << "$\\yupielEndStatement\n";
     }
 
-  s << "\\par\\maudeKeyword{" << MixfixModule::moduleEndString(type) << "}\n";
+  s << "\\par\\yupielKeyword{" << MixfixModule::moduleEndString(type) << "}\n";
 }
 
 void
@@ -207,24 +207,24 @@ SyntacticPreModule::latexOpDef(ostream&s, const OpDef& opDef)
 {
   if (opDef.symbolType.getBasicType() == SymbolType::VARIABLE)
     {
-      s << "\\maudeHasSort";
+      s << "\\yupielHasSort";
       latexType(s, opDef.types[0]);
     }
   else
     {
       Index nrArgs = opDef.types.size() - 1;
       if (nrArgs == 0)
-	s << "\\maudeConstantDecl";
+	s << "\\yupielConstantDecl";
       else
 	{
-	  s << "\\maudeHasSort";
+	  s << "\\yupielHasSort";
 	  for (Index i = 0; i < nrArgs; ++i)
 	    {
 	      if (i > 0)
-		s << "\\maudeSpace";
+		s << "\\yupielSpace";
 	      latexType(s, opDef.types[i]);
 	    }
-	  s << "\\maudeFunction";
+	  s << "\\yupielFunction";
 	}
       latexType(s, opDef.types[nrArgs]);
       latexAttributes(s, opDef);
@@ -247,40 +247,40 @@ SyntacticPreModule::latexAttributes(ostream& s, const OpDef& opDef)
     return;
 
   const char* space = "";
-  s << "\\maudeSpace\\maudeLeftBracket";
+  s << "\\yupielSpace\\yupielLeftBracket";
   if (st.hasFlag(SymbolType::POLY))
     {
-      s << "\\maudeKeyword{poly}\\maudeSpace\\maudeLeftParen";
+      s << "\\yupielKeyword{poly}\\yupielSpace\\yupielLeftParen";
       for (int i : opDef.polyArgs)
 	{
 	  if  (i != 0)
 	    {
-	      s << space << "\\maudeNumber{" << i << "}";
-	      space = "\\maudeSpace";
+	      s << space << "\\yupielNumber{" << i << "}";
+	      space = "\\yupielSpace";
 	    }
 	}
       if (opDef.polyArgs.contains(0))
-	s << space << "\\maudeNumber{0}";
-      s << "\\maudeRightParen";
-      space = "\\maudeSpace";
+	s << space << "\\yupielNumber{0}";
+      s << "\\yupielRightParen";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::CTOR))
     {
-      s << space << "\\maudeKeyword{ctor}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{ctor}";
+      space = "\\yupielSpace";
     }
   //
   //	Theory attributes.
   //
   if (st.hasFlag(SymbolType::ASSOC))
     {
-      s << space << "\\maudeKeyword{assoc}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{assoc}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::COMM))
     {
-      s << space << "\\maudeKeyword{comm}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{comm}";
+      space = "\\yupielSpace";
     }
   //
   //	Collapse axioms.
@@ -288,88 +288,88 @@ SyntacticPreModule::latexAttributes(ostream& s, const OpDef& opDef)
   if (st.hasFlag(SymbolType::LEFT_ID | SymbolType::RIGHT_ID))
     {
       s << space;
-      space = "\\maudeSpace";
+      space = "\\yupielSpace";
       if (!(st.hasFlag(SymbolType::LEFT_ID)))
-	s << "\\maudeKeyword{right}\\maudeSpace";
+	s << "\\yupielKeyword{right}\\yupielSpace";
       else if (!(st.hasFlag(SymbolType::RIGHT_ID)))
-	s << "\\maudeKeyword{left}\\maudeSpace";
-      s << "\\maudeKeyword{id:}\\maudeSpace" << MixfixModule::latexTokenVector(opDef.identity, 0, opDef.identity.size() - 1);
+	s << "\\yupielKeyword{left}\\yupielSpace";
+      s << "\\yupielKeyword{id:}\\yupielSpace" << MixfixModule::latexTokenVector(opDef.identity, 0, opDef.identity.size() - 1);
     }
   if (st.hasFlag(SymbolType::IDEM))
     {
-      s << space << "\\maudeKeyword{idem}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{idem}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::ITER))
     {
-      s << space << "\\maudeKeyword{iter}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{iter}";
+      space = "\\yupielSpace";
     }
   //
   //	Module system attribute.
   //
   if (st.hasFlag(SymbolType::PCONST))
     {
-      s << space << "\\maudeKeyword{pconst}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{pconst}";
+      space = "\\yupielSpace";
     }
   //
   //	Object-oriented attributes.
   //
   if (st.hasFlag(SymbolType::OBJECT))
     {
-      s << space << "\\maudeKeyword{obj}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{obj}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::MESSAGE))
     {
-      s << space << "\\maudeKeyword{msg}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{msg}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::PORTAL))
     {
-      s << space << "\\maudeKeyword{portal}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{portal}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::CONFIG))
     {
-      s << space << "\\maudeKeyword{config}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{config}";
+      space = "\\yupielSpace";
     }
   //
   //	Semantic attributes.
   //
   if (st.hasFlag(SymbolType::STRAT))
     {
-      s << space << "\\maudeKeyword{strat}\\maudeSpace\\maudeLeftParen";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{strat}\\yupielSpace\\yupielLeftParen";
+      space = "\\yupielSpace";
       const char* sep = "";
       for (int i : opDef.strategy)
 	{
-	  s << sep << "\\maudeNumber{" << i << "}";
-	  sep = "\\maudeSpace";
+	  s << sep << "\\yupielNumber{" << i << "}";
+	  sep = "\\yupielSpace";
 	}
-      s << "\\maudeRightParen";
+      s << "\\yupielRightParen";
     }
   if (st.hasFlag(SymbolType::MEMO))
     {
-      s << space << "\\maudeKeyword{memo}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{memo}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::FROZEN))
     {
-      s << space << "\\maudeKeyword{frozen}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{frozen}";
+      space = "\\yupielSpace";
       if (!(opDef.frozen.empty()))
 	{
-	  s << "\\maudeSpace\\maudeLeftParen";
+	  s << "\\yupielSpace\\yupielLeftParen";
 	  const char* sep = "";
 	  for (int i : opDef.frozen)
 	    {
-	      s << sep << "\\maudeNumber{" << i << "}";
-	      sep = "\\maudeSpace";
+	      s << sep << "\\yupielNumber{" << i << "}";
+	      sep = "\\yupielSpace";
 	    }
-	  s << "\\maudeRightParen";
+	  s << "\\yupielRightParen";
 	}
     }
   //
@@ -377,90 +377,90 @@ SyntacticPreModule::latexAttributes(ostream& s, const OpDef& opDef)
   //
   if (st.hasFlag(SymbolType::PREC))
     {
-      s << space << "\\maudeKeyword{prec}\\maudeSpace\\maudeNumber{" << opDef.prec << "}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{prec}\\yupielSpace\\yupielNumber{" << opDef.prec << "}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::GATHER))
     {
       s << space;
-      space = "\\maudeSpace";
+      space = "\\yupielSpace";
       MixfixModule::latexPrintGather(s, opDef.gather);
     }
   if (st.hasFlag(SymbolType::FORMAT))
     {
       s << space;
-      space = "\\maudeSpace";
+      space = "\\yupielSpace";
       MixfixModule::latexPrintFormat(s, opDef.format);
     }
   if (st.hasFlag(SymbolType::LATEX))
     {
       s << space;
-      space = "\\maudeSpace";
+      space = "\\yupielSpace";
       MixfixModule::latexPrintLatexMacro(s, opDef.latexMacro);
     }
   if (st.hasFlag(SymbolType::RPO))
     {
-      s << space << "\\maudeKeyword{rpo}\\maudeSpace\\maudeNumber{" << opDef.rpo << "}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{rpo}\\yupielSpace\\yupielNumber{" << opDef.rpo << "}";
+      space = "\\yupielSpace";
     }
   if (opDef.metadata != NONE)
     {
-      s << space << "\\maudeKeyword{metadata}\\maudeSpace" << MixfixModule::latexString(opDef.metadata);
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{metadata}\\yupielSpace" << MixfixModule::latexString(opDef.metadata);
+      space = "\\yupielSpace";
     }
   if (!(opDef.special.empty()))
     {
-      s << space << "\\maudeKeyword{special}\\maudeSpace\\maudeLeftParen";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{special}\\yupielSpace\\yupielLeftParen";
+      space = "\\yupielSpace";
       if (getOwner()->getPrintFlag(Interpreter::PRINT_HOOKS))
 	{
 	  for (const Hook& h : opDef.special)
 	    {
 	      static const char* hookTypes[] = {"id-hook", "op-hook", "term-hook"};
-	      s << "\\newline\\maudeKeyword{" << hookTypes[h.type] << "}\\maudeSpace\\maudeSymbolic{" << Token::latexName(h.name) << "}";
+	      s << "\\newline\\yupielKeyword{" << hookTypes[h.type] << "}\\yupielSpace\\yupielSymbolic{" << Token::latexName(h.name) << "}";
 	      if (!(h.details.empty()))
 		{
-		  s << "\\maudeSpace\\maudeLeftParen" <<
+		  s << "\\yupielSpace\\yupielLeftParen" <<
 		    MixfixModule::latexTokenVector(h.details, 0, h.details.size() - 1) <<
-		    "\\maudeRightParen";
+		    "\\yupielRightParen";
 		}
 	    }
 	}
       else
-	s << "\\maudeEllipsis";
-      s << "\\maudeRightParen";
+	s << "\\yupielEllipsis";
+      s << "\\yupielRightParen";
     }
   //
   //	Misc attributes.
   //
   if (st.hasFlag(SymbolType::DITTO))
-    s << space << "\\maudeKeyword{ditto}";
-  s << "\\maudeRightBracket";
+    s << space << "\\yupielKeyword{ditto}";
+  s << "\\yupielRightBracket";
 }
 
 void
 SyntacticPreModule::latexStratDecl(ostream& s, const StratDecl& stratDecl)
 {
-  s << "\\par$\\maudeIndent\\maudeKeyword{strat" << pluralize(stratDecl.names.size()) << "}";
+  s << "\\par$\\yupielIndent\\yupielKeyword{strat" << pluralize(stratDecl.names.size()) << "}";
   for (const Token& t : stratDecl.names)
-    s << "\\maudeSpace" << Token::latexIdentifier(t.code());
+    s << "\\yupielSpace" << Token::latexIdentifier(t.code());
   Index arity = stratDecl.types.size() - 1;
   if (arity > 0)
     {
-      s << "\\maudeHasSort";
+      s << "\\yupielHasSort";
       for (Index i = 0; i < arity; ++i)
 	{
-	  s << (i == 0 ? "" : "\\maudeSpace");
+	  s << (i == 0 ? "" : "\\yupielSpace");
 	  latexType(s, stratDecl.types[i]);
 	}
     }
-  s << "\\maudeStratAt";
+  s << "\\yupielStratAt";
   latexType(s, stratDecl.types[arity]);
   
   if (stratDecl.metadata != NONE)
     {
-      s << "\\maudeSpace\\maudeLeftBracket\\maudeKeyword{metadata}\\maudeSpace" <<
-	MixfixModule::latexString(stratDecl.metadata) << "\\maudeRightBracket";
+      s << "\\yupielSpace\\yupielLeftBracket\\yupielKeyword{metadata}\\yupielSpace" <<
+	MixfixModule::latexString(stratDecl.metadata) << "\\yupielRightBracket";
     }
-  s << "$\\maudeEndStatement\n";
+  s << "$\\yupielEndStatement\n";
 }

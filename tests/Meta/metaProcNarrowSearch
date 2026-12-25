@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/metaProcNarrowSearch.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/metaProcNarrowSearch.ypl -no-banner -no-advise \
   > metaProcNarrowSearch.out 2>&1
 
 diff $srcdir/metaProcNarrowSearch.expected metaProcNarrowSearch.out > /dev/null 2>&1

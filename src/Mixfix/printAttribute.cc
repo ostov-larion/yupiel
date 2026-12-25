@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -122,11 +122,11 @@ PrintAttribute::print(ostream& s, const Substitution& substitution) const
 void
 PrintAttribute::latexPrint(ostream& s, const VariableInfo& variableInfo) const
 {
-  s << "\\maudeKeyword{print}";
+  s << "\\yupielKeyword{print}";
   Index nrItems = items.size();
   for (Index i = 0; i < nrItems; ++i)
     {
-      s << "\\maudeSpace";
+      s << "\\yupielSpace";
       int item = items[i];
       if (item >= 0)
 	s << MixfixModule::latexString(item);

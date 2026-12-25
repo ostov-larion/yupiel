@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -21,7 +21,7 @@
 */
 
 //
-//	Parser for Maude surface syntax.
+//	Parser for Yupiel surface syntax.
 //
 
 %{
@@ -88,6 +88,17 @@ tokensStore(const Token& token)
   tokenSequence.append(token);
 }
 
+//
+//	Used by the Yupiel dependent/affine type grammar (storedType)
+//	to assemble tokenized type expressions in source order.
+//
+inline void
+appendTokens(Vector<Token>& dst, const Vector<Token>& src)
+{
+  for (int i = 0; i < src.length(); ++i)
+    dst.append(src[i]);
+}
+
 inline void
 fragClear()
 {
@@ -119,6 +130,13 @@ void deepSelfDestructViewExpressionVector(Vector<ViewExpression*>* viewExpressio
 void missingSpace(const Token& token);
 %}
 %define api.pure
+%expect 1
+/* One deliberate shift/reduce conflict: after a dependent binder
+ * `(x : A)` in depType (modules.yy), lookahead KW_ARROW2 either
+ * begins the Pi continuation `=> B` (shift; the intended parse)
+ * or reduces the plain binder, letting `=>` start the next
+ * argument type -- possible only because sortToken admits
+ * KW_ARROW2 as a (pathological) sort name. Shift wins. */
 %parse-param {UserLevelRewritingContext::ParseResult* parseResult}
 
 %union
@@ -136,12 +154,14 @@ void missingSpace(const Token& token);
   ViewExpression* yyViewExpression;
   Vector<ViewExpression*>* yyViewExpressionVector;
   Vector<int>* yyIntVector;
+  Vector<Token>* yyTokenVector;
 }
 
 %destructor { $$->deepSelfDestruct(); } <yyModuleExpression> <yyViewExpression>
 %destructor { deepSelfDestructModuleExpressionVector($$); } <yyModuleExpressionVector>
 %destructor { deepSelfDestructViewExpressionVector($$); } <yyViewExpressionVector>
 %destructor { delete $$; } <yyIntVector>
+%destructor { delete $$; } <yyTokenVector>
 
 %{
 int yylex(YYSTYPE* lvalp);
@@ -187,7 +207,7 @@ int yylex(YYSTYPE* lvalp);
  */
 %token <yyToken> KW_IS KW_FROM
 %token <yyToken> KW_ARROW KW_ARROW2 KW_PARTIAL KW_IF KW_ASSIGN
-%type <yyToken> ':' '=' '(' ')' '.' '<' '[' ']' ',' '|' '@'
+%type <yyToken> ':' '=' '(' ')' '.' '<' '[' ']' ',' '|' '@' '!' '?'
 
 /*
  *	Module expression keywords.
@@ -232,6 +252,12 @@ int yylex(YYSTYPE* lvalp);
 %token CHANGE_FILE END_OF_INPUT
 
 /*
+ *	Yupiel `type` declarations (dependent families). Declared last
+ *	so that existing token numbers are unchanged.
+ */
+%token <yyToken> KW_TYPE
+
+/*
  *	Nonterminals that return tokens.
  */
 %type <yyToken> stratName attributeName
@@ -253,6 +279,11 @@ int yylex(YYSTYPE* lvalp);
  *	Nonterminals that return bool.
  */
 %type <yyBool> polarityDot select match optDebug optIrredundant conceal exclude arrow typeName1 typeName1Dot
+/*
+ *	Nonterminals for tokenized Yupiel dependent/affine types.
+ */
+%type <yyTokenVector> depType depParamList
+%type <yyToken> universeName
 /*
  *	Nonterminals that return int.
  */

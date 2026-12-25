@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude -no-banner -no-advise \
-  < $srcdir/compoundCycleNoRestoreBetweenTriesNovember2026.maude \
+../../src/Main/yupiel -no-banner -no-advise \
+  < $srcdir/compoundCycleNoRestoreBetweenTriesNovember2026.ypl \
   > compoundCycleNoRestoreBetweenTriesNovember2026.out 2>&1
 
 diff $srcdir/compoundCycleNoRestoreBetweenTriesNovember2026.expected compoundCycleNoRestoreBetweenTriesNovember2026.out > /dev/null 2>&1

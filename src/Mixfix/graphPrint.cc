@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2003 SRI International, Menlo Park, CA 94025, USA.
 
@@ -147,7 +147,7 @@ MixfixModule::latexGraphPrint(ostream& s, DagNode* dagNode, const PrintSettings&
   PointerSet visited;
   Vector<mpz_class> counts;
   graphCount(dagNode, visited, counts);
-  s << "\\maudeResponse{Begin\\{Graph Representation\\}}$\n\\par\\maudeMisc{[Term has " << counts[0] <<
+  s << "\\yupielResponse{Begin\\{Graph Representation\\}}$\n\\par\\yupielMisc{[Term has " << counts[0] <<
     " operator symbol" << (counts[0] == 1 ? "" : "s") << " while graph has " << visited.cardinality() <<
     " node" << pluralize(visited.cardinality()) << ".]}\n";
   int nrNodes = visited.cardinality();
@@ -172,12 +172,12 @@ MixfixModule::latexGraphPrint(ostream& s, DagNode* dagNode, const PrintSettings&
 		if (i != variableAliases.end() && (*i).second == sort)
 		  break;  // use alias, avoid :sort part
 	      }
-	    s << "\\maudeVariableColon" << latexType(sort);
+	    s << "\\yupielVariableColon" << latexType(sort);
 	    break;
 	  }
 	case SymbolType::FLOAT:
 	  {
-	    s << "\\maudeNumber{" << doubleToString(safeCastNonNull<FloatDagNode*>(dagNode)->getValue()) << "}";
+	    s << "\\yupielNumber{" << doubleToString(safeCastNonNull<FloatDagNode*>(dagNode)->getValue()) << "}";
 	    break;
 	  }
 	case SymbolType::STRING:
@@ -224,7 +224,7 @@ MixfixModule::latexGraphPrint(ostream& s, DagNode* dagNode, const PrintSettings&
 	      {
 		const mpz_class& number = safeCast(S_DagNode*, dagNode)->getNumber();
 		if (number > 1)
-		  s << "\\maudeIter{" << Token::latexIdentifier(dagNode->symbol()->id()) + "}{" + number.get_str() + "}";
+		  s << "\\yupielIter{" << Token::latexIdentifier(dagNode->symbol()->id()) + "}{" + number.get_str() + "}";
 		else
 		  s << Token::latexIdentifier(symbol->id());
 	      }
@@ -232,18 +232,18 @@ MixfixModule::latexGraphPrint(ostream& s, DagNode* dagNode, const PrintSettings&
 	      s << Token::latexIdentifier(symbol->id());
 	    if (nrArgs > 0)
 	      {
-		const char* sep = "\\maudeLeftParen";
+		const char* sep = "\\yupielLeftParen";
 		for (DagArgumentIterator a(*dagNode); a.valid(); a.next())
 		  {
 		    s << sep << "\\#" << visited.pointer2Index(a.argument());
-		    sep = "\\maudeComma";
+		    sep = "\\yupielComma";
 		  }
-		s << "\\maudeRightParen";
+		s << "\\yupielRightParen";
 	      }
 	    break;
 	  }
 	}
       s << "$\n";
     }
-  s << "\\par$\\maudeResponse{End\\{Graph Representation\\}}\n";
+  s << "\\par$\\yupielResponse{End\\{Graph Representation\\}}\n";
 }

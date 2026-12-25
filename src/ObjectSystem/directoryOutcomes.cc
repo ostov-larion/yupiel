@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2021-2023 SRI International, Menlo Park, CA 94025, USA.
 

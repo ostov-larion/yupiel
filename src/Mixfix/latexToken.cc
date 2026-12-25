@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -33,7 +33,7 @@ Token::latexName(const char* name)
   //	We also follow < and > with an empty group {} to prevent << and >> being transformed into guillemets.
   //
   //	Note that \textasciicircum and \textbackslash don't exist in math mode so the latex code returned should
-  //	always be wrapped with something like \maudeSymbolic{} or \maudeIdentifier{} that switches to a font
+  //	always be wrapped with something like \yupielSymbolic{} or \yupielIdentifier{} that switches to a font
   //	where these characters exist.
   //
   string id;
@@ -44,7 +44,7 @@ Token::latexName(const char* name)
 	{
 	case '~':
 	  {
-	    id += "\\maudeTilde ";
+	    id += "\\yupielTilde ";
 	    break;
 	  }
 	case '^':
@@ -59,12 +59,12 @@ Token::latexName(const char* name)
 	  }
 	case '\'':
 	  {
-	    id += "\\maudeSingleQuote ";
+	    id += "\\yupielSingleQuote ";
 	    break;
 	  }
 	case '`':
 	  {
-	    id += "\\maudeBackquote ";
+	    id += "\\yupielBackquote ";
 	    break;
 	  }
 	case '<':
@@ -149,7 +149,7 @@ Token::latexIdentifier(int code)
       //
       //	If it looks like a number, treat it like a number.
       //
-      return string("\\maudeNumber{") + str + "}";
+      return string("\\yupielNumber{") + str + "}";
     }
   if (str[1] == '\0')
     {
@@ -160,11 +160,11 @@ Token::latexIdentifier(int code)
       if (isalpha(c) || c == '+' || c == '-' || c == '*' || c == '/' || c == '<' || c == '>' ||
 	  c == '.' || c == ';' || c == ':' || c == '|' || c == '!' || c == '?' ||
 	  c == '[' || c == ']' || c == '(' || c == ')')  // can't assume these balance
-	return string("\\maudeSingleChar{") + c + '}';
+	return string("\\yupielSingleChar{") + c + '}';
       if (c == ',')
-	return "\\maudeSingleChar{,}\\maudeAllowBreak";
+	return "\\yupielSingleChar{,}\\yupielAllowBreak";
       if (c == '&' || c == '%' || c == '$' || c == '#' || c == '_' || c == '{' || c == '}')
-	return string("\\maudeSingleChar{\\") + c + '}';
+	return string("\\yupielSingleChar{\\") + c + '}';
     }
-  return (hasNonAlphanumeric(str) ? "\\maudeSymbolic{" : "\\maudeIdentifier{") + latexName(str) + "}";
+  return (hasNonAlphanumeric(str) ? "\\yupielSymbolic{" : "\\yupielIdentifier{") + latexName(str) + "}";
 }

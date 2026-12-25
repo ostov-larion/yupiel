@@ -1,0 +1,21 @@
+==========================================
+reduce in MATRIX : entry(mk22(7, 8, 9, 10), 1, 0) .
+rewrites: 1
+result NzNat: 9
+==========================================
+reduce in MATRIX : trace2(mk22(1, 2, 3, 4)) .
+rewrites: 2
+result NzNat: 5
+==========================================
+reduce in MATRIX : det(mk22(1, 2, 3, 4)) .
+rewrites: 4
+result NzNat: 2
+==========================================
+reduce in MATRIX : head(applyVec(mk22(1, 2, 3, 4), pair(5, 6))) .
+rewrites: 9
+result NzNat: 17
+==========================================
+reduce in MATRIX : head(tail(applyVec(mk22(1, 2, 3, 4), pair(5, 6)))) .
+rewrites: 10
+result NzNat: 39
+Bye.

@@ -188,7 +188,7 @@ a new process. Currently there is a limitation, that if such
 a process gets stuck in a long or infinite computation, it
 can only be made to quit by the meta-interpreter that created it.
 In principle nesting meta^k-interpreters in new processes
-can be done to an arbitrary depth (see russianDollsFlatProc.maude
+can be done to an arbitrary depth (see russianDollsFlatProc.ypl
 in the test suite), with the same limitation on quitting
 long or infinite computations.
 

@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -37,6 +37,7 @@
 #include "moduleDatabase.hh"
 #include "statementTransformer.hh"
 #include "variable.hh"
+#include "yupielTypeSystem.hh"
 
 class SyntacticPreModule
   : public PreModule,
@@ -67,6 +68,7 @@ public:
   void addImport(Token modeToken, ModuleExpression* expr);
 
   void addSortDecl(const Vector<Token>& sortDecl);
+  void addSortFamilyDecl(Token name, const Vector<Token>& params, Token universe);
   void addSubsortDecl(const Vector<Token>& subsortDecl);
   void addOpDecl(const Vector<Token>& opName);
   void addStratDecl(Token opName);
@@ -161,6 +163,21 @@ private:
     //	Filled out from types after connected components are determined.
     //
     Vector<Sort*> domainAndRange;
+    //
+    //	Per-argument usages (YUP_* values) from the dependent/affine
+    //	type system; empty means unrestricted everywhere.
+    //
+    Vector<int> usages;
+  };
+
+  //
+  //	`sort Vec : Nat -> Type .` in the Yupiel type system.
+  //
+  struct SortFamilyDecl
+  {
+    Token name;
+    Vector<Token> params;	// flattened grammar encoding
+    Token universe;
   };
 
   struct StratDecl
@@ -272,7 +289,7 @@ private:
   static void printAttributes(ostream& s, const StratDecl& stratDecl);
   static void printSortTokenVector(ostream& s, const Vector<Token>& sorts);
 
-  static void insertSubsorts(const Vector<Sort*> smaller, Vector<Sort*> bigger);
+  void insertSubsorts(const Vector<Sort*> smaller, Vector<Sort*> bigger);
 
   void regretToInform(Entity* doomedEntity) override;
   int findHook(const Vector<Hook>& hookList, HookType type, int name);
@@ -295,7 +312,8 @@ private:
   void checkType(const Type& type);
   void computeOpTypes();
   void computeStrategyTypes();
-  Sort* computeType(const Type& type);
+  Sort* computeType(const Type& type,
+		      const Vector<YupielTypeSystem::BinderInfo>& ctx);
   void processOps();
   void fixUpSymbols();
   void fixUpSymbol(const OpDecl& opDecl);
@@ -349,7 +367,14 @@ private:
   bool isStrategy;
   bool isCompleteFlag;
   Vector<Vector<Token> > sortDecls;
+  Vector<SortFamilyDecl> sortFamilyDecls;
   Vector<Vector<Token> > subsortDecls;
+  //
+  //	Dependent/affine checker for the sort/op declarations of
+  //	this module. Imported families are recovered from Sort
+  //	family info (see YupielTypeSystem::lookupFamily).
+  //
+  YupielTypeSystem typeSystem;
   Vector<OpDecl> opDecls;
   Vector<OpDef> opDefs;
   Vector<StratDecl> stratDecls;

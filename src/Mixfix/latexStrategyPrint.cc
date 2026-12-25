@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -30,68 +30,68 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
   bool needParen = false;
 
   if (TrivialStrategy* t = dynamic_cast<TrivialStrategy*>(strategy))
-    s << "\\maudeKeyword{" << (t->getResult() ? "idle" : "fail") << "}";
+    s << "\\yupielKeyword{" << (t->getResult() ? "idle" : "fail") << "}";
   else if (OneStrategy* o = dynamic_cast<OneStrategy*>(strategy))
     {
-      s << "\\maudeKeyword{one}\\maudeLeftParen";
+      s << "\\yupielKeyword{one}\\yupielLeftParen";
       (void) latexPrintStrategy(s, o->getStrategy());
-      s << "\\maudeRightParen";
+      s << "\\yupielRightParen";
     }
   else if (ApplicationStrategy* a = dynamic_cast<ApplicationStrategy*>(strategy))
     {
       bool top = a->getTop();
       if (top)
-	s << "\\maudeKeyword{top}\\maudeLeftParen";
+	s << "\\yupielKeyword{top}\\yupielLeftParen";
       int label = a->getLabel();
       if (label == NONE)
-	s << "\\maudeKeyword{all}";
+	s << "\\yupielKeyword{all}";
       else
 	{
-	  s <<"\\maudeLabel{" << Token::latexName(label) << "}";
+	  s <<"\\yupielLabel{" << Token::latexName(label) << "}";
 	  const Vector<Term*>& variables = a->getVariables();
 	  if (!variables.empty())
 	    {
 	      const Vector<CachedDag>& values = a->getValues();
-	      s << "\\maudeLeftBracket";
+	      s << "\\yupielLeftBracket";
 	      Index nrAssignments = variables.size();
 	      for (Index i = 0; i < nrAssignments; ++i)
 		{
 		  if (i != 0)
-		    s << "\\maudeComma\\maudeSpace";
+		    s << "\\yupielComma\\yupielSpace";
 		  latexPrettyPrint(s, variables[i]);
-		  s << "\\maudeStratAssign";
+		  s << "\\yupielStratAssign";
 		  latexPrettyPrint(s, values[i].getTerm());
 		}
-	      s << "\\maudeRightBracket";
+	      s << "\\yupielRightBracket";
 	    }
 	  const Vector<StrategyExpression*>& strategies = a->getStrategies();
 	  if (!strategies.empty())
 	    {
-	      s << "\\maudeLeftBrace";
+	      s << "\\yupielLeftBrace";
 	      Index nrStrategies = strategies.size();
 	      for (Index i = 0; i < nrStrategies; ++i)
 		{
 		  if (i != 0)
-		    s << "\\maudeComma\\maudeSpace";
+		    s << "\\yupielComma\\yupielSpace";
 		  (void) latexPrintStrategy(s, strategies[i]);
 		}
-	      s << "\\maudeRightBrace";
+	      s << "\\yupielRightBrace";
 	    }
 	}
       if (top)
-	s << "\\maudeRightParen";
+	s << "\\yupielRightParen";
     }
   else if (ConcatenationStrategy* c = dynamic_cast<ConcatenationStrategy*>(strategy))
     {
       needParen = requiredPrec < STRAT_SEQ_PREC;
       if (needParen)
-	s << "\\maudeLeftParen";
+	s << "\\yupielLeftParen";
       const Vector<StrategyExpression*>& strategies = c->getStrategies();
       Index nrStrategies = strategies.size();
       for (Index i = 0; i < nrStrategies; ++i)
 	{
 	  if (i != 0)
-	    s << "\\maudeStratConcat";
+	    s << "\\yupielStratConcat";
 	  (void) latexPrintStrategy(s, strategies[i], STRAT_SEQ_PREC);
 	}
     }
@@ -99,21 +99,21 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
     {
       needParen = requiredPrec < STRAT_UNION_PREC;
       if (needParen)
-	s << "\\maudeLeftParen";
+	s << "\\yupielLeftParen";
       const Vector<StrategyExpression*>& strategies = c->getStrategies();
       Index nrStrategies = strategies.size();
       for (Index i = 0; i < nrStrategies; ++i)
 	{
 	  if (i != 0)
-	    s << "\\maudeStratUnion";
+	    s << "\\yupielStratUnion";
 	  (void) latexPrintStrategy(s, strategies[i], STRAT_UNION_PREC);
 	}
     }
   else if (IterationStrategy* i = dynamic_cast<IterationStrategy*>(strategy))
     {
       if (latexPrintStrategy(s, i->getStrategy(), 0))
-	s << "\\maudeSpace";
-      s << (i->getZeroAllowed() ? "\\maudeStratStar" : "\\maudeStratPlus");
+	s << "\\yupielSpace";
+      s << (i->getZeroAllowed() ? "\\yupielStratStar" : "\\yupielStratPlus");
     }
 
 
@@ -126,9 +126,9 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
 	    Assert(b->getFailureAction() == BranchStrategy::IDLE &&
 		   b->getSuccessStrategy() == 0 &&
 		   b->getFailureStrategy() == 0, "unknown branch strategy");
-	    s << "\\maudeKeyword{not}\\maudeLeftParen";
+	    s << "\\yupielKeyword{not}\\yupielLeftParen";
 	    (void) latexPrintStrategy(s,  b->getInitialStrategy());
-	    s << "\\maudeRightParen";
+	    s << "\\yupielRightParen";
 	    break;
 	  }
 	case BranchStrategy::IDLE:
@@ -136,9 +136,9 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
 	    Assert(b->getFailureAction() == BranchStrategy::FAIL &&
 		   b->getSuccessStrategy() == 0 &&
 		   b->getFailureStrategy() == 0, "unknown branch strategy");
-	    s << "\\maudeKeyword{test}\\maudeLeftParen";
+	    s << "\\yupielKeyword{test}\\yupielLeftParen";
 	    (void) latexPrintStrategy(s,  b->getInitialStrategy());
-	    s << "\\maudeRightParen";
+	    s << "\\yupielRightParen";
 	    break;
 	  }
 	case BranchStrategy::PASS_THRU:
@@ -146,9 +146,9 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
 	    if (b->getFailureAction() == BranchStrategy::IDLE)
 	      {
 		Assert(b->getSuccessStrategy() == 0 && b->getFailureStrategy() == 0, "unknown branch strategy");
-		s << "\\maudeKeyword{try}\\maudeLeftParen";
+		s << "\\yupielKeyword{try}\\yupielLeftParen";
 		(void) latexPrintStrategy(s,  b->getInitialStrategy());
-		s << "\\maudeRightParen";
+		s << "\\yupielRightParen";
 	      }
 	    else
 	      {
@@ -156,9 +156,9 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
 		       b->getSuccessStrategy() == 0, "unknown branch strategy");
 		needParen = requiredPrec < STRAT_ORELSE_PREC;
 		if (needParen)
-		  s << "\\maudeLeftParen";
+		  s << "\\yupielLeftParen";
 		(void) latexPrintStrategy(s, b->getInitialStrategy(), STRAT_ORELSE_PREC);
-		s << "\\maudeSpace\\maudeKeyword{or-else}\\maudeSpace";
+		s << "\\yupielSpace\\yupielKeyword{or-else}\\yupielSpace";
 		(void) latexPrintStrategy(s, b->getFailureStrategy(), STRAT_ORELSE_PREC);
 	      }
 	    break;
@@ -168,11 +168,11 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
 	    Assert(b->getFailureAction() == BranchStrategy::NEW_STRATEGY, "unknown branch strategy");
 	    needParen = requiredPrec < STRAT_BRANCH_PREC;
 	    if (needParen)
-	      s << "\\maudeLeftParen";
+	      s << "\\yupielLeftParen";
 	    (void) latexPrintStrategy(s, b->getInitialStrategy(), STRAT_BRANCH_PREC);
-	    s << "\\maudeStratQuery";
+	    s << "\\yupielStratQuery";
 	    (void) latexPrintStrategy(s, b->getSuccessStrategy(), STRAT_BRANCH_PREC);
-	    s << "\\maudeStratColon";
+	    s << "\\yupielStratColon";
 	    (void) latexPrintStrategy(s, b->getFailureStrategy(), STRAT_BRANCH_PREC);
 	    break;
 	  }
@@ -182,8 +182,8 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
 		   b->getSuccessStrategy() == 0 &&
 		   b->getFailureStrategy() == 0, "unknown branch strategy");
 	    if (latexPrintStrategy(s, b->getInitialStrategy(), 0))
-	      s << "\\maudeSpace";
-	    s << "\\maudeStratBang";
+	      s << "\\yupielSpace";
+	    s << "\\yupielStratBang";
 	    break;
 	  }
 	default:
@@ -194,17 +194,17 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
     {
       needParen = requiredPrec < STRAT_TEST_PREC;
       if (needParen)
-	s << "\\maudeLeftParen";
-      s << "\\maudeKeyword{";
+	s << "\\yupielLeftParen";
+      s << "\\yupielKeyword{";
       int depth = t->getDepth();
       if (depth >= 0)
 	s << (depth == 0 ? 'x' : 'a');
-      s << "match}\\maudeSpace";
+      s << "match}\\yupielSpace";
       latexPrettyPrint(s, t->getPatternTerm());
       const Vector<ConditionFragment*>& condition = t->getCondition();
       if (!condition.empty())
 	{
-	  s << "\\maudeSpace\\maudeKeyword{such that}\\maudeSpace";
+	  s << "\\yupielSpace\\yupielKeyword{such that}\\yupielSpace";
 	  latexPrintCondition(s, condition);
 	}
     }
@@ -212,17 +212,17 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
     {
       needParen = requiredPrec < STRAT_REW_PREC;
       if (needParen)
-	s << "\\maudeLeftParen";
-      s << "\\maudeKeyword{";
+	s << "\\yupielLeftParen";
+      s << "\\yupielKeyword{";
       int depth = t->getDepth();
       if (depth >= 0)
 	s << (depth == 0 ? 'x' : 'a');
-      s << "matchrew}\\maudeSpace";
+      s << "matchrew}\\yupielSpace";
       latexPrettyPrint(s, t->getPatternTerm());
       const Vector<ConditionFragment*>& condition = t->getCondition();
       if (!condition.empty())
 	{
-	  s << "\\maudeSpace\\maudeKeyword{such that}\\maudeSpace";
+	  s << "\\yupielSpace\\yupielKeyword{such that}\\yupielSpace";
 	  latexPrintCondition(s, condition);
 	}
       const Vector<Term*>& subterms = t->getSubterms();
@@ -230,9 +230,9 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
       Index nrSubterms = subterms.size();
       for (Index i = 0; i < nrSubterms; ++i)
 	{
-	  s << ((i == 0) ? "\\maudeSpace\\maudeKeyword{by}\\maudeSpace" : "\\maudeComma");
+	  s << ((i == 0) ? "\\yupielSpace\\yupielKeyword{by}\\yupielSpace" : "\\yupielComma");
 	  latexPrettyPrint(s, subterms[i]);
-	  s << "\\maudeSpace\\maudeKeyword{using}\\maudeSpace";
+	  s << "\\yupielSpace\\yupielKeyword{using}\\yupielSpace";
 	  (void) latexPrintStrategy(s, strategies[i], STRAT_USING_PREC - 1);
 	}
     }
@@ -240,7 +240,7 @@ VisibleModule::latexPrintStrategy(ostream& s, StrategyExpression* strategy, int 
     latexPrintStrategyTerm(s, t->getStrategy(), t->getTerm());
   if (needParen)
     {
-      s << "\\maudeRightParen";
+      s << "\\yupielRightParen";
       return false;
     }
   return true;

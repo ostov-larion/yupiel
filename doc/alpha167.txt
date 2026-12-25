@@ -35,7 +35,7 @@ The first five and the last two arguments are the same as in metaSearch and meta
 metarepresentation of the strategy expression that controls rewriting, and the seventh argument (of sort QidSet) is the set of opaque strategy names.
 
 (3) An extension of the Maude LTL model checker to deal with strategy-controlled systems. The modelCheck operator in the MODEL-CHECKER module
-of the model-checker.maude file now takes a set of strategy-related model-checking options as third argument.
+of the model-checker.ypl file now takes a set of strategy-related model-checking options as third argument.
 
   op modelCheck : State Formula ModelCheckOptionSet ~> ModelCheckResult [special (...)] .
 
@@ -73,7 +73,7 @@ in the MODEL-CHECK+ module:
 
   op modelCheck+ : State Formula+ ModelCheckOptionSet ~> ModelCheck+Result .
 
-(5) A new module transformer AX-COH-COMPLETE, in the file ax-coh-complete.maude, that makes the variant equations and narrowing rules of a module
+(5) A new module transformer AX-COH-COMPLETE, in the file ax-coh-complete.ypl, that makes the variant equations and narrowing rules of a module
 explicitly coherent with respect to the associativity, commutativity, and identity axioms of its operators.
 
 Rewriting is extension aware, so a statement whose lefthand side has an associative operator f at the top also applies to any part of a longer f-term.

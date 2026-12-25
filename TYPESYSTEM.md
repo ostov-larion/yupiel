@@ -1,0 +1,180 @@
+# The Yupiel type system: dependent types, HoTT-style binders, affine/linear usage
+
+Yupiel keeps Maude's order-sorted rewriting kernel, but operator
+signatures are read with a richer type discipline. A signature is
+checked as a dependent telescope: binders introduce names that later
+types in the same signature may refer to, type families are applied
+to index arguments, and every argument carries a usage annotation
+(unrestricted, affine, or linear). Legacy signatures — plain sorts
+and `[kind]` types, including legacy parameterized sorts such as
+`Set{X}` — are checked exactly as before.
+
+Plain sorts stay what they always were: primitive atomic (nullary)
+types, declared with `sort`. Dependent families — and with them the
+HoTT and affine type machinery — are introduced only through
+`type` declarations.
+
+The elaborator lives in `src/Mixfix/yupielTypeSystem.{hh,cc}` and is
+wired into `SyntacticPreModule` (`process.cc`, `ops.cc`), the grammar
+(`src/Mixfix/modules.yy`, `src/Mixfix/lexer.ll`), and the sort/op
+storage (`src/Core/sort.hh`, `src/Core/opDeclaration.hh`,
+`src/Core/sortTable.hh`). Usages are stored per argument on
+`OpDeclaration` (`YupielUsage`: `YUP_UNRESTRICTED`, `YUP_AFFINE`,
+`YUP_LINEAR`).
+
+See `examples/dependent-affine.ypl` for a runnable tour, and the
+standard library modules `src/Main/vector.ypl`,
+`src/Main/unicode-string.ypl`, and `src/Main/matrix.ypl`.
+
+## Type families
+
+```text
+type Vec : Type Nat -> Type .
+```
+
+declares a dependent family `Vec : Type -> Nat -> Type0`: `Vec{A, n}`
+is the type of length-`n` vectors over the element type `A`. A
+`sort Nat .` declaration, by contrast, just introduces the primitive
+atom `Nat`; there is no `sort Name : ... -> Type` form. Applications
+are written as single sort tokens: `Vec{Nat, 0}`, `Vec{Char, n}`,
+`Vec{Nat, n+1}`.
+
+A family head gets a carrier `Sort` in the kernel (its signature is
+recorded on the sort via `setFamilyInfo`, so importing modules can
+check applications too), and each application interns its own
+carrier sort (named by the application token, e.g. `Vec{Nat, n}`),
+before the sort set is closed. Carriers sit in a lattice: a ground
+carrier is a subsort of every schematic carrier covering it —
+`Vec{Nat, 0} < Vec{Nat, n}`, `Vec{Nat, 1} < Vec{Nat, n+1}` — while
+schematic carriers over different binder names are incomparable.
+This is what lets ground terms parse through length-generic
+operators, exactly as `NeList{X} < List{X}` does in the prelude.
+
+The built-in HoTT identity family is always available (unless a
+module declares its own `Id`):
+
+```text
+Id : (A : Type) -> A -> A -> Type
+```
+
+written `Id{A,a,b}`. Universes are `Type`, `Type1`, ... with
+`Type_n : Type_{n+1}` (no `Type : Type`).
+
+## Operator signatures as telescopes
+
+```text
+op cons : (n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1} [ctor] .
+op sumLin : (n : Nat) !Vec{Nat, n} -> Nat .
+```
+
+Each domain entry is a type. A `(x : A)` entry is a binder: it
+introduces `x` for the remaining entries and the result. Binders
+are type-level only — like the parameters of `LIST{X}` in the
+prelude, they contribute no term argument, so `cons` is the
+two-argument constructor `cons(5, nil)` at term level. Later
+entries may use `x` as an index (`Vec{Nat, x}`) or as a plain type
+(`(a : A)` reusing an earlier sort-valued binder `A : Type`).
+
+Checking a signature works left to right in an environment `Γ` of
+binders:
+
+* indices of a family application are checked against the family's
+  parameter types — a single-word index that names a binder or a
+  sort must have exactly the declared parameter head type, and a
+  universe-parameter index must name a declared sort, a declared
+  family, or a universe binder in scope;
+* duplicate binders are rejected;
+* the result type is checked in the full environment, which is
+  where dependence lives (e.g. `-> Vec{Nat, n+1}`).
+
+Pi and Sigma types may appear as argument types:
+
+```text
+op applyMap : (f : Nat) => Nat (n : Nat) Vec{Nat, n} -> Vec{Nat, n} .
+op unSigma : (x : Nat) {Vec{Nat, x}} -> Nat .
+```
+
+`(x : A) => B` is a Pi type and `(x : A) {B}` a Sigma type; both
+introduce `x` in `B` only. They lower to interned carrier sorts
+(`Pi_...` / `Sigma_...` mangled names).
+
+## Usage discipline
+
+Every argument may carry a prefix:
+
+* `!A` — linear: the binder/argument is used **exactly once** in
+  the rest of the signature (later types and the result);
+* `?A` — affine: used **at most once**;
+* no prefix — unrestricted (the default; `*A` is also accepted by
+  the elaborator).
+
+For binders the uses are the occurrences in later domain types and
+in the result type. Wrong use counts are warnings and mark the
+module bad, e.g. an affine binder used twice or a linear binder
+used zero times.
+
+The per-argument usage is stored on the operator declaration, so
+the kernel and meta-level can inspect it
+(`OpDeclaration::getArgUsage(i)`).
+
+## Standard library
+
+* `vector.ypl` (`VECTOR`) — the `Vec` family with the Nat
+  instance `Vec{Nat, n}`: `nil`, `cons`, `head`, `tail`,
+  `append`, `length`, `sum`, the ground constructors `one` and
+  `pair`, and a linear fold `sumLin`.
+* `unicode-string.ypl` (`UNICODE-STRING`) — a Unicode string of
+  length `n` is literally `Vec{Char, n}`: `unil`, `ucons`,
+  `uhead`, `utail`, `uappend`, `ulength`, and `toString`
+  converting to the legacy flat `String` sort.
+* `matrix.ypl` (`MATRIX`) — the `Mat{A, r, c}` family with the
+  Nat instance, 2x2 constructors `mk22`, `entry`, and
+  matrix-times-vector `applyVec` over `Vec{Nat, 2}`, plus
+  `trace2` and `det`.
+
+## Legacy compatibility
+
+* Plain and `[kind]` types, and legacy parameterized sorts whose
+  head is not a declared dependent family, take the legacy path
+  unchanged (same warnings, same sort declaration behaviour,
+  including poly arguments not declaring their sorts).
+* `subsort A < B` declarations are still inserted into the kernel
+  sort lattice (statement parsing and term sort inference need
+  them), but the dependent checker does **not** use them as
+  subsumption: they are recorded as coercion declarations
+  (`YupielTypeSystem::noteCoercion`) for the kernel's carrier
+  sorts. In the type discipline there is no subsumption judgment
+  between distinct ground applications: `equalType` is equality
+  of family applications. (The carrier lattice above is a
+  parsing/inference device for schematic indices, in the same
+  spirit as `NeList{X} < List{X}`.)
+
+## Scope and limitations
+
+Checking is at the sort/operator-signature level, inside
+`SyntacticPreModule::checkOpTypes`, before `closeSortSet()` so
+carrier sorts can be interned. It deliberately does not include:
+
+* usage checking inside equation/rule bodies (statement-level
+  discipline is future work);
+* arithmetic reasoning about compound indices: inclusion between
+  carriers is decided by fragment shape (`n`, `n+1`, `n+m`, ground
+  numerals), not by evaluating index terms;
+* ground terms through fully generic element-type operators:
+  `cons : (A : Type) (n : Nat) A Vec{A, n} -> Vec{A, n+1}` checks
+  as a signature, but its element argument lowers to the universe
+  sort, so ground terms are built through concrete instances
+  (`Vec{Nat, n}`, `Vec{Char, n}`) as in the library modules;
+* term-level introduction/elimination for Pi and Sigma types:
+  they currently lower to carrier sorts over which no ground
+  terms are constructed.
+
+## Grammar note
+
+`depType` in `modules.yy` has one deliberate shift/reduce conflict
+(declared with `%expect 1` in `top.yy`): after a binder
+`(x : A)`, a following `=>` begins the Pi continuation. The parser
+resolves the conflict by shifting, which is the intended parse;
+the alternative (reducing the binder and reading `=>` as the next
+sort name) is only possible because legacy `sortToken` admits
+`KW_ARROW2` as a pathological sort name.

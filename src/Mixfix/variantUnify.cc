@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2017-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -149,7 +149,7 @@ Interpreter::doVariantUnification(Timer& timer,
       //	equations) then we have a race condition and whether we drop
       //	into the debugger or just abort depends on the instant the ^C
       //	interrupt arrives. We tolerate this uncertainty because
-      //	having Maude ignore ^C while spewing thousands of
+      //	having Yupiel ignore ^C while spewing thousands of
       //	variant unifiers that won't print correctly would be worse.
       //
       if (UserLevelRewritingContext::interrupted())

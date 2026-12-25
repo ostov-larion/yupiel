@@ -1,0 +1,1235 @@
+/*
+
+    This file is part of the Yupiel interpreter.
+
+    Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307, USA.
+
+*/
+
+//
+//	Implementation of the Yupiel dependent/affine type system for
+//	`sort` and `op` declarations. This file is #included by
+//	syntacticPreModule.cc (the usual Mixfix fragment convention),
+//	so the Mixfix/Utility/Core headers are already included there.
+//
+//	Judgments (Gamma is a context of type binders):
+//
+//	  Gamma |- T : Type_n                      (well formed, level n)
+//	  |- sort family F : A1 -> ... -> Ak -> Type_n
+//	  Gamma |- op f : (x1 : A1) ... (xk : Ak) -> B
+//	     with usage(x_i) respected by B and the A_j (j > i):
+//	     linear binders occur exactly once, affine at most once.
+//
+//	No judgment consults a subsort relation. Two dependent types
+//	are compatible only when they are the same family application
+//	(equalType), e.g. Vec{n} is never a subtype of Vec{succ n}.
+//
+//	Lowering: each distinct type expression is interned as a Sort
+//	(the rewriting kernel's carrier), so `op head : (n : Nat)
+//	(xs : Vec{n}) -> Nat` gets domain sorts Nat and Vec{n} and
+//	range sort Nat, and equational rewriting proceeds unchanged.
+//
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <cstring>
+
+
+YupielTypeExpr::YupielTypeExpr()
+  : kind(ERROR), head(0), fullCode(0), universe(0), binder(-1),
+    usage(YUP_UNRESTRICTED)
+{
+}
+
+YupielTypeExpr::~YupielTypeExpr()
+{
+}
+
+YupielTypeSystem::YupielTypeSystem()
+{
+}
+
+bool
+YupielTypeSystem::isUniverseCode(int code, int& level)
+{
+  const char* name = Token::name(code);
+  if (strcmp(name, "Type") == 0)
+    {
+      level = 0;
+      return true;
+    }
+  size_t len = strlen(name);
+  if (len > 4 && strncmp(name, "Type", 4) == 0)
+    {
+      for (size_t i = 4; i < len; ++i)
+	{
+	  if (!isdigit(static_cast<unsigned char>(name[i])))
+	    return false;
+	}
+      level = atoi(name + 4);
+      return true;
+    }
+  return false;
+}
+
+bool
+YupielTypeSystem::isLegacyType(const Vector<Token>& tokens, bool kindFlag)
+{
+  if (kindFlag)
+    return true;
+  if (tokens.length() != 1)
+    return false;
+  int code = tokens[0].code();
+  int level;
+  if (isUniverseCode(code, level))
+    return false;
+  const char* name = Token::name(code);
+  return strchr(name, '{') == 0;	// family applications are new-style
+}
+
+bool
+YupielTypeSystem::isLegacyType(const Vector<Token>& tokens, bool kindFlag,
+		       MixfixModule* module)
+{
+  if (isLegacyType(tokens, kindFlag))
+    return true;
+  if (kindFlag || tokens.length() != 1)
+    return false;
+  //
+  //	A single-token parameterized application Foo{X}: legacy
+  //	pseudo-parameter sort unless Foo is a declared dependent
+  //	sort family (in which case it is a new-style application).
+  //
+  auto expr = parseType(tokens, false);
+  if (expr->kind != YupielTypeExpr::SORT_APP)
+    return false;
+  Family fam;
+  return !lookupFamily(module, expr->head, fam);
+}
+
+namespace
+{
+  std::string trim(const std::string& s)
+  {
+    size_t b = s.find_first_not_of(" \t");
+    if (b == std::string::npos)
+      return "";
+    size_t e = s.find_last_not_of(" \t");
+    return s.substr(b, e - b + 1);
+  }
+
+  std::vector<std::string> splitTopLevel(const std::string& s, char delim)
+  {
+    std::vector<std::string> parts;
+    int depth = 0;
+    size_t start = 0;
+    for (size_t i = 0; i < s.size(); ++i)
+      {
+	if (s[i] == '{' || s[i] == '(' || s[i] == '[')
+	  ++depth;
+	else if (s[i] == '}' || s[i] == ')' || s[i] == ']')
+	  --depth;
+	else if (s[i] == delim && depth == 0)
+	  {
+	    parts.push_back(trim(s.substr(start, i - start)));
+	    start = i + 1;
+	  }
+      }
+    parts.push_back(trim(s.substr(start)));
+    return parts;
+  }
+
+  bool wordEqualsBinder(const std::string& arg, const std::string& binderName)
+  {
+    size_t i = 0;
+    while (i < arg.size())
+      {
+	while (i < arg.size() &&
+	       !(isalpha(static_cast<unsigned char>(arg[i])) ||
+		 arg[i] == '_' || arg[i] == '\''))
+	  ++i;
+	size_t j = i;
+	while (j < arg.size() &&
+	       (isalnum(static_cast<unsigned char>(arg[j])) ||
+		arg[j] == '_' || arg[j] == '\''))
+	  ++j;
+	if (j > i && arg.substr(i, j - i) == binderName)
+	  return true;
+	i = j;
+      }
+    return false;
+  }
+}
+
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::makeSortApp(const Token& token)
+{
+  auto expr = std::make_unique<YupielTypeExpr>();
+  int code = token.code();
+  expr->fullCode = code;
+  expr->head = code;
+  const char* name = Token::name(code);
+  //
+  //	A usage prefix glued to the sort token (!Vec{n} lexes as one
+  //	bubble token) is peeled off here; the spaced form (! Vec{n})
+  //	arrives as a separate '!' token and is handled in parseTypeRange.
+  //
+  if ((name[0] == '!' || name[0] == '?' || name[0] == '*') &&
+      (std::isalpha(static_cast<unsigned char>(name[1])) || name[1] == '_'))
+    {
+      expr->usage = (name[0] == '!') ? YUP_LINEAR :
+	(name[0] == '?') ? YUP_AFFINE : YUP_UNRESTRICTED;
+      ++name;
+      //
+      //	The carrier of !Vec{n} is the carrier of Vec{n}: the
+      //	usage prefix must not leak into the interned sort name.
+      //
+      expr->fullCode = Token::encode(name);
+    }
+  int level;
+  if (isUniverseCode(code, level))
+    {
+      expr->kind = YupielTypeExpr::UNIVERSE;
+      expr->universe = level;
+      return expr;
+    }
+  expr->kind = YupielTypeExpr::SORT_APP;
+  const char* brace = strchr(name, '{');
+  if (brace != 0)
+    {
+      //	Bubble-joined sort tokens look like Vec`{zero`} (backquote
+      //	before the special characters); strip trailing backquotes
+      //	from the head so it matches the declared family name code.
+      std::string headName(name, brace - name);
+      while (!(headName.empty()) && headName.back() == '`')
+	headName.pop_back();
+      expr->head = Token::encode(headName.c_str());
+      const char* close = strrchr(name, '}');
+      if (close != 0 && close > brace)
+	{
+	  std::string inner(brace + 1, close - (brace + 1));
+	  while (!(inner.empty()) && inner.back() == '`')
+	    inner.pop_back();
+	  if (!trim(inner).empty())
+	    expr->indexArgs = splitTopLevel(inner, ',');
+	}
+    }
+  else if (name != Token::name(code))
+    {
+      expr->head = Token::encode(name);
+    }
+  return expr;
+}
+
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::parseType(const Vector<Token>& tokens, bool kindFlag)
+{
+  auto expr = std::make_unique<YupielTypeExpr>();
+  if (kindFlag)
+    {
+      expr->kind = YupielTypeExpr::KIND;
+      for (int i = 0; i < tokens.length(); ++i)
+	expr->kindSorts.append(tokens[i].code());
+      return expr;
+    }
+  return parseTypeRange(tokens, 0, tokens.length());
+}
+
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::parseTypeRange(const Vector<Token>& tokens, int lo, int hi)
+{
+  auto expr = std::make_unique<YupielTypeExpr>();
+  if (lo >= hi)
+    {
+      expr->kind = YupielTypeExpr::ERROR;
+      return expr;
+    }
+  int firstCode = tokens[lo].code();
+  const char* first = Token::name(firstCode);
+  //
+  //	Usage prefixes: ! linear, ? affine, * unrestricted.
+  //
+  if (strcmp(first, "!") == 0 || strcmp(first, "?") == 0 || strcmp(first, "*") == 0)
+    {
+      auto sub = parseTypeRange(tokens, lo + 1, hi);
+      sub->usage = (strcmp(first, "!") == 0) ? YUP_LINEAR :
+	(strcmp(first, "?") == 0) ? YUP_AFFINE : YUP_UNRESTRICTED;
+      return sub;
+    }
+  //
+  //	Binder forms: (x : A), (x : A) => B, (x : A) * B, (x : A) -> B.
+  //
+  if (strcmp(first, "(") == 0)
+    {
+      if (lo + 2 >= hi || strcmp(Token::name(tokens[lo + 2].code()), ":") != 0)
+	{
+	  IssueWarning(LineNumber(tokens[lo].lineNumber()) <<
+		       ": malformed dependent type, expected " << QUOTE("(x : A)") << '.');
+	  expr->kind = YupielTypeExpr::ERROR;
+	  return expr;
+	}
+      int close = -1;
+      int depth = 0;
+      for (int i = lo; i < hi; ++i)
+	{
+	  const char* n = Token::name(tokens[i].code());
+	  if (strcmp(n, "(") == 0)
+	    ++depth;
+	  else if (strcmp(n, ")") == 0 && --depth == 0)
+	    {
+	      close = i;
+	      break;
+	    }
+	}
+      if (close < 0)
+	{
+	  IssueWarning(LineNumber(tokens[lo].lineNumber()) <<
+		       ": unbalanced parentheses in dependent type.");
+	  expr->kind = YupielTypeExpr::ERROR;
+	  return expr;
+	}
+      expr->binder = tokens[lo + 1].code();
+      expr->domain = parseTypeRange(tokens, lo + 3, close);
+      if (close == hi - 1)
+	{
+	  expr->kind = YupielTypeExpr::BINDER;
+	  return expr;
+	}
+      const char* sep = Token::name(tokens[close + 1].code());
+      if (strcmp(sep, "=>") == 0 || strcmp(sep, "->") == 0)
+	{
+	  expr->kind = YupielTypeExpr::PI;
+	  expr->codomain = parseTypeRange(tokens, close + 2, hi);
+	  return expr;
+	}
+      if (strcmp(sep, "*") == 0 || strcmp(sep, "{") == 0)
+	{
+	  //	Sigma: (x : A) * B (parser only) or (x : A) {B} (grammar).
+	  int codEnd = hi;
+	  if (strcmp(sep, "{") == 0 && codEnd > close + 2 &&
+	      strcmp(Token::name(tokens[codEnd - 1].code()), "}") == 0)
+	    --codEnd;
+	  expr->kind = YupielTypeExpr::SIGMA;
+	  expr->codomain = parseTypeRange(tokens, close + 2, codEnd);
+	  return expr;
+	}
+      IssueWarning(LineNumber(tokens[close + 1].lineNumber()) <<
+		   ": malformed dependent type, expected " <<
+		   QUOTE("=>") << " or " << QUOTE("*") << '.');
+      expr->kind = YupielTypeExpr::ERROR;
+      return expr;
+    }
+  //
+  //	Legacy bracketed kind type: [A B ...] as a single type.
+  //
+  if (strcmp(first, "[") == 0)
+    {
+      expr->kind = YupielTypeExpr::KIND;
+      for (int i = lo + 1; i < hi; ++i)
+	{
+	  if (strcmp(Token::name(tokens[i].code()), "]") != 0)
+	    expr->kindSorts.append(tokens[i].code());
+	}
+      return expr;
+    }
+  if (hi - lo != 1)
+    {
+      IssueWarning(LineNumber(tokens[lo].lineNumber()) <<
+		   ": malformed type starting at " << QUOTE(tokens[lo]) << '.');
+    }
+  return makeSortApp(tokens[lo]);
+}
+
+int
+YupielTypeSystem::inferredUsage(const Vector<Token>& tokens, bool kindFlag)
+{
+  if (kindFlag)
+    return YUP_UNRESTRICTED;
+  auto expr = parseType(tokens, false);
+  return expr->usage;
+}
+
+const YupielTypeSystem::BinderInfo*
+YupielTypeSystem::findBinder(const Vector<BinderInfo>& ctx, int code) const
+{
+  for (int i = 0; i < ctx.length(); ++i)
+    {
+      if (ctx[i].code == code)
+	return &ctx[i];
+    }
+  return 0;
+}
+
+bool
+YupielTypeSystem::lookupFamily(MixfixModule* module, int headCode, Family& out)
+{
+  std::map<int, Family>::const_iterator it = localFamilies.find(headCode);
+  if (it != localFamilies.end())
+    {
+      out = it->second;
+      return true;
+    }
+  if (module != 0)
+    {
+      Sort* sort = module->findSort(headCode);
+      if (sort != 0 && sort->isSortFamily())
+	{
+	  out = Family();
+	  for (int i = 0; i < sort->familyArity(); ++i)
+	    {
+	      out.paramHeads.append(sort->familyParamTypeHead(i));
+	      out.paramLevels.append(sort->familyParamLevel(i));
+	      out.paramBinderCodes.append(-1);
+	    }
+	  out.resultLevel = sort->familyResultLevel();
+	  return true;
+	}
+    }
+  //
+  //	Built-in HoTT identity type family: Id : (A : Type) -> A -> A -> Type.
+  //
+  if (strcmp(Token::name(headCode), "Id") == 0 &&
+      (module == 0 || module->findSort(headCode) == 0))
+    {
+      out = Family();
+      out.paramHeads.append(-2);	// A : Type0
+      out.paramHeads.append(-4);	// a : A
+      out.paramHeads.append(-4);	// b : A
+      out.paramLevels.append(0);
+      out.paramLevels.append(0);
+      out.paramLevels.append(0);
+      out.paramBinderCodes.append(-1);
+      out.paramBinderCodes.append(-1);
+      out.paramBinderCodes.append(-1);
+      out.resultLevel = 0;
+      return true;
+    }
+  return false;
+}
+
+bool
+YupielTypeSystem::isFamilyHead(MixfixModule* module, int headCode)
+{
+  Family fam;
+  return lookupFamily(module, headCode, fam);
+}
+
+int
+YupielTypeSystem::countUsesInArgs(const YupielTypeExpr& expr,
+				  const std::string& binderName)
+{
+  int uses = 0;
+  for (const std::string& arg : expr.indexArgs)
+    {
+      if (wordEqualsBinder(arg, binderName))
+	++uses;
+    }
+  return uses;
+}
+
+int
+YupielTypeSystem::countBinderUses(const YupielTypeExpr& expr, int binderCode)
+{
+  std::string binderName = Token::name(binderCode);
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      return countUsesInArgs(expr, binderName);
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      {
+	int uses = countBinderUses(*expr.domain, binderCode);
+	if (expr.binder != binderCode)
+	  uses += countBinderUses(*expr.codomain, binderCode);
+	return uses;
+      }
+    case YupielTypeExpr::BINDER:
+      return countBinderUses(*expr.domain, binderCode);
+    default:
+      return 0;
+    }
+}
+
+bool
+YupielTypeSystem::equalType(const YupielTypeExpr& a, const YupielTypeExpr& b)
+{
+  if (a.kind != b.kind)
+    return false;
+  switch (a.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      return a.head == b.head && a.indexArgs == b.indexArgs;
+    case YupielTypeExpr::UNIVERSE:
+      return a.universe == b.universe;
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      return equalType(*a.domain, *b.domain) && equalType(*a.codomain, *b.codomain);
+    case YupielTypeExpr::BINDER:
+      return equalType(*a.domain, *b.domain);
+    case YupielTypeExpr::KIND:
+      return a.kindSorts == b.kindSorts;
+    default:
+      return true;
+    }
+}
+
+std::string
+YupielTypeSystem::exprToString(const YupielTypeExpr& expr)
+{
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      {
+	std::string s = Token::name(expr.head);
+	if (!(expr.indexArgs.empty()))
+	  {
+	    s += "{";
+	    for (size_t i = 0; i < expr.indexArgs.size(); ++i)
+	      {
+		if (i > 0)
+		  s += ",";
+		s += expr.indexArgs[i];
+	      }
+	    s += "}";
+	  }
+	return s;
+      }
+    case YupielTypeExpr::UNIVERSE:
+      return expr.universe == 0 ? std::string("Type") :
+	std::string("Type") + std::to_string(expr.universe);
+    case YupielTypeExpr::PI:
+      return std::string("(") + Token::name(expr.binder) + " : " +
+	exprToString(*expr.domain) + ") => " + exprToString(*expr.codomain);
+    case YupielTypeExpr::SIGMA:
+      return std::string("(") + Token::name(expr.binder) + " : " +
+	exprToString(*expr.domain) + ") {" + exprToString(*expr.codomain) + "}";
+    case YupielTypeExpr::BINDER:
+      return std::string("(") + Token::name(expr.binder) + " : " +
+	exprToString(*expr.domain) + ")";
+    case YupielTypeExpr::KIND:
+      {
+	std::string s = "[";
+	for (int i = 0; i < expr.kindSorts.length(); ++i)
+	  {
+	    if (i > 0)
+	      s += " ";
+	    s += Token::name(expr.kindSorts[i]);
+	  }
+	s += "]";
+	return s;
+      }
+    default:
+      return "error";
+    }
+}
+
+int
+YupielTypeSystem::checkSortApp(YupielTypeExpr& expr,
+			       const Vector<BinderInfo>& ctx,
+			       MixfixModule* module, int lineNr)
+{
+  //
+  //	A binder used as a type must itself be a universe binder,
+  //	e.g. the A in (A : Type) -> (x : A) -> Id{A, x, x}.
+  //
+  if (const BinderInfo* binder = findBinder(ctx, expr.head))
+    {
+      if (!(expr.indexArgs.empty()) || binder->type->kind != YupielTypeExpr::UNIVERSE)
+	{
+	  IssueWarning(LineNumber(lineNr) << ": binder " <<
+		       QUOTE(Token::name(binder->code)) <<
+		       " is used as a type but is not a universe binder.");
+	  return -1;
+	}
+      return binder->type->universe;
+    }
+
+  Family fam;
+  if (lookupFamily(module, expr.head, fam))
+    {
+      int arity = fam.arity();
+      if (static_cast<int>(expr.indexArgs.size()) != arity)
+	{
+	  IssueWarning(LineNumber(lineNr) << ": sort family " <<
+		       QUOTE(Token::name(expr.head)) << " expects " << arity <<
+		       " index argument(s) but got " << expr.indexArgs.size() <<
+		       " in type " << exprToString(expr) << '.');
+	  return -1;
+	}
+      for (int i = 0; i < arity; ++i)
+	{
+	  const std::string& arg = expr.indexArgs[i];
+	  int paramHead = fam.paramHeads[i];
+	  if (paramHead == -2)
+	    {
+	      //
+	      //	A universe parameter expects a sort: a sort declared
+	      //	in this module, a declared family head, a universe
+	      //	name, or a universe binder in scope.
+	      //
+	      std::string word = trim(arg);
+	      while (!(word.empty()) && word.back() == '`')
+		word.pop_back();	// bubble artifact, cf. makeSortApp
+	      bool singleWord = !(word.empty()) &&
+		word.find_first_of(" \t({[`") == std::string::npos;
+	      if (singleWord)
+		{
+		  int argCode = Token::encode(word.c_str());
+		  const BinderInfo* binder = findBinder(ctx, argCode);
+		  if (binder != 0)
+		    {
+		      if (binder->type->kind != YupielTypeExpr::UNIVERSE)
+			{
+			  IssueWarning(LineNumber(lineNr) <<
+			    ": index argument " << word << " has type " <<
+			    exprToString(*binder->type) << " but sort family " <<
+			    QUOTE(Token::name(expr.head)) <<
+			    " expects a sort (Type) argument.");
+			  return -1;
+			}
+		    }
+		  else if (module != 0 && module->findSort(argCode) == 0)
+		    {
+		      int lvl;
+		      Family argFam;
+		      if (!isUniverseCode(argCode, lvl) &&
+			  !lookupFamily(module, argCode, argFam))
+			{
+			  IssueWarning(LineNumber(lineNr) <<
+			    ": index argument " << word <<
+			    " is not a declared sort, but sort family " <<
+			    QUOTE(Token::name(expr.head)) <<
+			    " expects a sort (Type) argument.");
+			  return -1;
+			}
+		    }
+		}
+	      continue;
+	    }
+	  if (paramHead < 0)
+	    continue;	// dependent / complex parameter: loose check
+	  //
+	  //	Single-word indices can be checked precisely: a binder
+	  //	name must have the declared parameter type, and a sort
+	  //	name must be the declared parameter type. Compound index
+	  //	terms (succ n, ...) are terms, not types; typing them
+	  //	belongs to statement checking, outside the sort/op scope.
+	  //
+	  std::string word = trim(arg);
+	  bool singleWord = !(word.empty()) &&
+	    word.find_first_of(" \t({[`") == std::string::npos;
+	  if (!singleWord)
+	    continue;
+	  const BinderInfo* binder = findBinder(ctx, Token::encode(word.c_str()));
+	  if (binder != 0)
+	    {
+	      YupielTypeExpr* bt = binder->type;
+	      if (bt->kind == YupielTypeExpr::SORT_APP && bt->head != paramHead)
+		{
+		  IssueWarning(LineNumber(lineNr) <<
+			       ": index argument " << word << " has type " <<
+			       exprToString(*bt) << " but sort family " <<
+			       QUOTE(Token::name(expr.head)) <<
+			       " expects an argument of type " <<
+			       QUOTE(Token::name(paramHead)) << '.');
+		  return -1;
+		}
+	      continue;
+	    }
+	  int argCode = Token::encode(word.c_str());
+	  if (module != 0 && module->findSort(argCode) != 0 && argCode != paramHead)
+	    {
+	      IssueWarning(LineNumber(lineNr) <<
+			   ": index argument " << word <<
+			   " is a sort, but sort family " <<
+			   QUOTE(Token::name(expr.head)) <<
+			   " expects an argument of type " <<
+			   QUOTE(Token::name(paramHead)) << '.');
+	      return -1;
+	    }
+	}
+      return fam.resultLevel;
+    }
+
+  //
+  //	No family known in this module: a legacy parameterized sort
+  //	(Set{X}), a plain sort, or an application of an undeclared
+  //	family. All of these keep the exact legacy behaviour (the
+  //	legacy checkType in SyntacticPreModule warns about and
+  //	declares such sorts), so there is nothing to report here.
+  //
+  return 0;
+}
+
+int
+YupielTypeSystem::checkType(YupielTypeExpr& expr,
+			    const Vector<BinderInfo>& ctx,
+			    MixfixModule* module, int lineNr)
+{
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::ERROR:
+      return -1;
+    case YupielTypeExpr::UNIVERSE:
+      return expr.universe + 1;	// Type_n : Type_{n+1} (no Type : Type)
+    case YupielTypeExpr::SORT_APP:
+      return checkSortApp(expr, ctx, module, lineNr);
+    case YupielTypeExpr::KIND:
+      return 0;	// legacy bracketed type lives in Type0
+    case YupielTypeExpr::BINDER:
+      return checkType(*expr.domain, ctx, module, lineNr);
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      {
+	int domainLevel = checkType(*expr.domain, ctx, module, lineNr);
+	if (domainLevel < 0)
+	  return -1;
+	if (findBinder(ctx, expr.binder) != 0)
+	  {
+	    IssueWarning(LineNumber(lineNr) << ": duplicate binder " <<
+			 QUOTE(Token::name(expr.binder)) << " in type " <<
+			 exprToString(expr) << '.');
+	    return -1;
+	  }
+	Vector<BinderInfo> innerCtx = ctx;
+	BinderInfo info;
+	info.code = expr.binder;
+	info.type = expr.domain.get();
+	info.usage = expr.usage;
+	info.level = domainLevel;
+	innerCtx.append(info);
+	int codomainLevel = checkType(*expr.codomain, innerCtx, module, lineNr);
+	if (codomainLevel < 0)
+	  return -1;
+	int uses = countBinderUses(*expr.codomain, expr.binder);
+	if (expr.usage == YUP_LINEAR && uses != 1)
+	  {
+	    IssueWarning(LineNumber(lineNr) << ": linear binder " <<
+			 QUOTE(Token::name(expr.binder)) << " is used " << uses <<
+			 " time(s) in " << exprToString(expr) <<
+			 ", but a linear binder must be used exactly once.");
+	    return -1;
+	  }
+	if (expr.usage == YUP_AFFINE && uses > 1)
+	  {
+	    IssueWarning(LineNumber(lineNr) << ": affine binder " <<
+			 QUOTE(Token::name(expr.binder)) << " is used " << uses <<
+			 " times in " << exprToString(expr) <<
+			 ", but an affine binder may be used at most once.");
+	    return -1;
+	  }
+	return std::max(domainLevel, codomainLevel);
+    }
+    }
+  return -1;
+}
+
+bool
+YupielTypeSystem::declareSortFamily(int nameCode, int lineNr,
+				    const Vector<Token>& paramTokens,
+				    int universeCode, MixfixModule* module)
+{
+  int resultLevel;
+  if (!isUniverseCode(universeCode, resultLevel))
+    {
+      IssueWarning(LineNumber(lineNr) << ": dependent sort family " <<
+		   QUOTE(Token::name(nameCode)) <<
+		   " must end in a universe such as " << QUOTE("Type") <<
+		   ", not " << QUOTE(Token::name(universeCode)) << '.');
+      return false;
+    }
+  if (localFamilies.find(nameCode) != localFamilies.end())
+    {
+      IssueWarning(LineNumber(lineNr) << ": redeclaration of sort family " <<
+		   QUOTE(Token::name(nameCode)) << '.');
+      return false;
+    }
+  //
+  //	Split the flattened parameter encoding on top-level commas.
+  //
+  Vector<Vector<Token> > groups;
+  Vector<Token> current;
+  int depth = 0;
+  for (int i = 0; i < paramTokens.length(); ++i)
+    {
+      const char* n = Token::name(paramTokens[i].code());
+      if (strcmp(n, "(") == 0 || strcmp(n, "[") == 0)
+	++depth;
+      else if (strcmp(n, ")") == 0 || strcmp(n, "]") == 0)
+	--depth;
+      if (depth == 0 && strcmp(n, ",") == 0)
+	{
+	  if (!(current.empty()))
+	    groups.append(current);
+	  current.clear();
+	}
+      else
+	current.append(paramTokens[i]);
+    }
+  if (!(current.empty()))
+    groups.append(current);
+
+  Family fam;
+  fam.resultLevel = resultLevel;
+  std::vector<std::unique_ptr<YupielTypeExpr> > keepAlive;
+  Vector<BinderInfo> ctx;
+  bool ok = true;
+  for (int g = 0; g < groups.length(); ++g)
+    {
+      auto expr = parseType(groups[g], false);
+      int binderCode = -1;
+      YupielTypeExpr* paramType = expr.get();
+      if (expr->kind == YupielTypeExpr::BINDER)
+	{
+	  binderCode = expr->binder;
+	  paramType = expr->domain.get();
+	  if (findBinder(ctx, binderCode) != 0)
+	    {
+	      IssueWarning(LineNumber(lineNr) << ": duplicate parameter binder " <<
+			   QUOTE(Token::name(binderCode)) << " in declaration of sort family " <<
+			   QUOTE(Token::name(nameCode)) << '.');
+	      ok = false;
+	    }
+	}
+      int level = checkType(*paramType, ctx, module, lineNr);
+      if (level < 0)
+	ok = false;
+      int paramHead;
+      switch (paramType->kind)
+	{
+	case YupielTypeExpr::SORT_APP:
+	  paramHead = paramType->head;
+	  break;
+	case YupielTypeExpr::UNIVERSE:
+	  paramHead = -2;
+	  break;
+	default:
+	  paramHead = -3;
+	  break;
+	}
+      fam.paramHeads.append(paramHead);
+      fam.paramLevels.append(level < 0 ? 0 : level);
+      fam.paramBinderCodes.append(binderCode);
+      if (binderCode >= 0)
+	{
+	  BinderInfo info;
+	  info.code = binderCode;
+	  info.type = paramType;
+	  info.usage = expr->usage;
+	  info.level = level;
+	  ctx.append(info);
+	}
+      keepAlive.push_back(std::move(expr));
+    }
+  localFamilies[nameCode] = fam;
+  //
+  //	Record the signature on the carrier Sort so modules that
+  //	import this sort can still check family applications.
+  //
+  if (module != 0)
+    {
+      if (Sort* sort = module->findSort(nameCode))
+	sort->setFamilyInfo(fam.paramHeads, fam.paramLevels, fam.resultLevel);
+    }
+  return ok;
+}
+
+Sort*
+YupielTypeSystem::internNamedSort(MixfixModule* module, int code, int lineNr)
+{
+  Sort* sort = module->findSort(code);
+  if (sort == 0)
+    {
+      sort = module->addSort(code);
+      sort->setLineNumber(lineNr);
+    }
+  return sort;
+}
+
+Sort*
+YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
+			    MixfixModule* module, int lineNr)
+{
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      {
+      if (expr.indexArgs.empty())
+	{
+	  //
+	  //	A bare universe binder used as a type, e.g. the A in
+	  //	cons : (A : Type) (n : Nat) A Vec{A, n} -> Vec{A, n+1},
+	  //	lowers to the universe sort it ranges over.
+	  //
+	  if (const BinderInfo* binder = findBinder(ctx, expr.head))
+	    {
+	      if (binder->type->kind == YupielTypeExpr::UNIVERSE)
+		{
+		  int lvl = binder->type->universe;
+		  std::string name = lvl == 0 ? std::string("Type") :
+		    std::string("Type") + std::to_string(lvl);
+		  return internNamedSort(module, Token::encode(name.c_str()), lineNr);
+		}
+	    }
+	  return internNamedSort(module, expr.head, lineNr);
+	}
+      Sort* carrier = internNamedSort(module, expr.fullCode, lineNr);
+      registerCarrier(carrier, expr, ctx, module);
+      return carrier;
+      }
+    case YupielTypeExpr::UNIVERSE:
+      {
+	std::string name = expr.universe == 0 ? std::string("Type") :
+	  std::string("Type") + std::to_string(expr.universe);
+	return internNamedSort(module, Token::encode(name.c_str()), lineNr);
+      }
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      {
+	std::string raw = exprToString(expr);
+	std::string mangled = (expr.kind == YupielTypeExpr::PI) ? "Pi_" : "Sigma_";
+	for (char c : raw)
+	  {
+	    unsigned char u = static_cast<unsigned char>(c);
+	    if (isalnum(u) || c == '_' || c == '{' || c == '}' || c == ',')
+	      mangled += c;
+	    else
+	      mangled += '_';
+	  }
+	std::map<std::string, Sort*>::const_iterator it = internedSorts.find(mangled);
+	if (it != internedSorts.end())
+	  return it->second;
+	Sort* sort = internNamedSort(module, Token::encode(mangled.c_str()), lineNr);
+	internedSorts[mangled] = sort;
+	return sort;
+      }
+    case YupielTypeExpr::BINDER:
+      return lowerType(*expr.domain, ctx, module, lineNr);
+    case YupielTypeExpr::KIND:
+      {
+	//
+	//	Before the sort set is closed a kind type has no KIND
+	//	sort yet; intern the member sorts and let the legacy
+	//	lowering (SyntacticPreModule::computeType) resolve the
+	//	component kind after closing.
+	//
+	if (expr.kindSorts.empty())
+	  return internNamedSort(module, Token::encode("Error"), lineNr);
+	Sort* sort = 0;
+	for (int i = 0; i < expr.kindSorts.length(); ++i)
+	  {
+	    Sort* s = internNamedSort(module, expr.kindSorts[i], lineNr);
+	    if (i == 0)
+	      sort = s;
+	  }
+	return sort;
+      }
+    default:
+      return internNamedSort(module, Token::encode("Error"), lineNr);
+    }
+}
+
+//
+//	A fragment is a numeral when it consists only of decimal
+//	digits; it denotes a length >= 1 when some digit is non-zero
+//	(the empty string and all-zero strings denote 0).
+//
+static bool
+isNumeralFragment(const std::string& word, bool& atLeastOne)
+{
+  atLeastOne = false;
+  if (word.empty())
+    return false;
+  for (char c : word)
+    {
+      if (!(c >= '0' && c <= '9'))
+	return false;
+      if (c != '0')
+	atLeastOne = true;
+    }
+  return true;
+}
+
+YupielTypeSystem::CarrierFragment
+YupielTypeSystem::classifyFragment(const std::string& raw,
+				   const Vector<BinderInfo>& ctx,
+				   MixfixModule* module)
+{
+  CarrierFragment frag;
+  frag.kind = CarrierFragment::GROUND;
+  std::string word = trim(raw);
+  while (!(word.empty()) && word.back() == '`')
+    word.pop_back();	// bubble artifact, cf. makeSortApp
+  frag.text = word;
+  if (word.empty())
+    return frag;
+  int code = Token::encode(word.c_str());
+  if (findBinder(ctx, code) != 0)
+    {
+      frag.kind = CarrierFragment::VAR;
+      frag.binder = word;
+      return frag;
+    }
+  if (word.size() > 2 && word.compare(word.size() - 2, 2, "+1") == 0)
+    {
+      std::string base = word.substr(0, word.size() - 2);
+      if (findBinder(ctx, Token::encode(base.c_str())) != 0)
+	{
+	  frag.kind = CarrierFragment::VARP1;
+	  frag.binder = base;
+	  return frag;
+	}
+    }
+  //
+  //	Compound fragment mentioning a binder (n + m, ...):
+  //	schematic, over-approximated as ranging over all values.
+  //
+  for (int i = 0; i < ctx.length(); ++i)
+    {
+      std::string name = Token::name(ctx[i].code);
+      if (word.find(name) != std::string::npos)
+	{
+	  frag.kind = CarrierFragment::VAR;
+	  frag.binder = "";
+	  return frag;
+	}
+    }
+  bool atLeastOne;
+  bool singleWord = word.find_first_of(" \t({[`") == std::string::npos;
+  if (singleWord && !isNumeralFragment(word, atLeastOne))
+    {
+      //
+      //	An undeclared single word in index position is a
+      //	schematic fragment (the `vars XS : Vec{n}` idiom),
+      //	not a value.
+      //
+      int lvl;
+      Family fam;
+      if (module != 0 && module->findSort(code) == 0 &&
+	  !isUniverseCode(code, lvl) && !lookupFamily(module, code, fam))
+	{
+	  frag.kind = CarrierFragment::VAR;
+	  frag.binder = "";
+	}
+    }
+  return frag;
+}
+
+void
+YupielTypeSystem::registerCarrier(Sort* sort, YupielTypeExpr& expr,
+				  const Vector<BinderInfo>& ctx, MixfixModule* module)
+{
+  if (carriers.find(sort) != carriers.end())
+    {
+      //
+      //	The same carrier may first be interned in a context
+      //	without its binders (e.g. `vars YS : Vec{Nat, m}` is
+      //	checked before the operator that binds m); upgrade
+      //	unnamed schematic fragments to named ones when a
+      //	binder-aware context shows up later.
+      //
+      CarrierInfo& info = carriers.find(sort)->second;
+      if (info.frags.size() == expr.indexArgs.size())
+	{
+	  for (std::size_t i = 0; i < info.frags.size(); ++i)
+	    {
+	      CarrierFragment& f = info.frags[i];
+	      if (f.kind == CarrierFragment::VAR && f.binder.empty())
+		{
+		  CarrierFragment nf = classifyFragment(expr.indexArgs[i], ctx, module);
+		  if (nf.kind != CarrierFragment::GROUND && !(nf.binder.empty()))
+		    f = nf;
+		}
+	    }
+	}
+      return;
+    }
+  CarrierInfo info;
+  info.head = expr.head;
+  for (const std::string& arg : expr.indexArgs)
+    info.frags.push_back(classifyFragment(arg, ctx, module));
+  carriers.insert(std::make_pair(sort, info));
+}
+
+std::vector<std::pair<Sort*, Sort*> >
+YupielTypeSystem::carrierSubsorts()
+{
+  //
+  //	Fragment inclusion: a ground fragment is covered by every
+  //	schematic fragment; binder+1 is covered by binder+1 and by
+  //	binder, and covers ground lengths >= 1; schematic fragments
+  //	of different binders are incomparable (this keeps the
+  //	resulting order acyclic: ground < VARP1 < VAR per binder).
+  //
+  auto fragmentLeq = [](const CarrierFragment& a,
+			const CarrierFragment& b) -> bool
+    {
+      if (a.text == b.text)
+	return true;
+      switch (b.kind)
+	{
+	case CarrierFragment::VAR:
+	  if (a.kind == CarrierFragment::GROUND)
+	    return true;
+	  if (a.kind == CarrierFragment::VARP1)
+	    return b.binder.empty() || a.binder == b.binder;
+	  //
+	  //	VAR <= VAR: an unnamed schematic fragment (n + m) sits
+	  //	below every named binder fragment (n), and a named
+	  //	fragment is below only itself. Distinct unnamed
+	  //	fragments are incomparable. Ranking unnamed below
+	  //	named keeps the order acyclic.
+	  //
+	  if (a.binder.empty() && b.binder.empty())
+	    return false;	// textual equality handled above
+	  if (a.binder.empty())
+	    return true;
+	  return a.binder == b.binder;
+	case CarrierFragment::VARP1:
+	  if (a.kind == CarrierFragment::VARP1)
+	    return a.binder == b.binder;
+	  if (a.kind == CarrierFragment::GROUND)
+	    {
+	      bool atLeastOne;
+	      return isNumeralFragment(a.text, atLeastOne) && atLeastOne;
+	    }
+	  return false;
+	default:
+	  return false;
+	}
+    };
+  auto carrierLeq = [&](const CarrierInfo& a, const CarrierInfo& b) -> bool
+    {
+      if (a.head != b.head || a.frags.size() != b.frags.size())
+	return false;
+      for (std::size_t i = 0; i < a.frags.size(); ++i)
+	if (!fragmentLeq(a.frags[i], b.frags[i]))
+	  return false;
+      return true;
+    };
+  std::vector<std::pair<Sort*, Sort*> > edges;
+  for (const auto& xi : carriers)
+    for (const auto& yi : carriers)
+      {
+	if (xi.first != yi.first && carrierLeq(xi.second, yi.second))
+	  edges.push_back(std::make_pair(xi.first, yi.first));
+      }
+  return edges;
+}
+
+bool
+YupielTypeSystem::checkOpSignature(const Vector<TypeInput>& types,
+				   MixfixModule* module, int lineNr)
+{
+  int nrTypes = types.length();
+  if (nrTypes == 0)
+    return true;
+  std::vector<std::unique_ptr<YupielTypeExpr> > exprs;
+  for (int i = 0; i < nrTypes; ++i)
+    exprs.push_back(parseType(types[i].tokens, types[i].kind));
+
+  bool ok = true;
+  Vector<BinderInfo> ctx;
+  //
+  //	Domain types, left to right: each may introduce a binder
+  //	((x : A)) or refer to binders introduced earlier ((y : Vec{x})).
+  //
+  for (int i = 0; i < nrTypes - 1; ++i)
+    {
+      YupielTypeExpr& expr = *exprs[i];
+      if (expr.kind == YupielTypeExpr::BINDER)
+	{
+	  if (findBinder(ctx, expr.binder) != 0)
+	    {
+	      IssueWarning(LineNumber(lineNr) << ": duplicate binder " <<
+			   QUOTE(Token::name(expr.binder)) <<
+			   " in operator signature.");
+	      ok = false;
+	    }
+	  int level = checkType(*expr.domain, ctx, module, lineNr);
+	  if (level < 0)
+	    ok = false;
+	  BinderInfo info;
+	  info.code = expr.binder;
+	  info.type = expr.domain.get();
+	  info.usage = expr.usage;
+	  info.level = level < 0 ? 0 : level;
+	  ctx.append(info);
+	}
+      else if (checkType(expr, ctx, module, lineNr) < 0)
+	ok = false;
+      //
+      //	Only dependent types get carrier sorts interned here.
+      //	Legacy plain/kind types keep the exact legacy semantics
+      //	(including: poly arguments do not declare their sorts).
+      //
+      if (!isLegacyType(types[i].tokens, types[i].kind, module))
+	(void) lowerType(expr, ctx, module, lineNr);	// intern pre-closeSortSet
+    }
+  //
+  //	Range type, checked in the full binder context: this is
+  //	where dependence lives, e.g. Vec{succ n}.
+  //
+  int rangeLevel = checkType(*exprs[nrTypes - 1], ctx, module, lineNr);
+  if (rangeLevel < 0)
+    ok = false;
+  if (!isLegacyType(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, module))
+    (void) lowerType(*exprs[nrTypes - 1], ctx, module, lineNr);
+
+  //
+  //	Affine/linear usage of the signature binders: a binder's
+  //	uses are its occurrences in later domain types and in the
+  //	range type. (Uses inside equation/rule bodies are a
+  //	statement-level discipline, outside the sort/op scope.)
+  //
+  for (int c = 0; c < ctx.length(); ++c)
+    {
+      int binderCode = ctx[c].code;
+      int uses = 0;
+      for (int i = 0; i < nrTypes - 1; ++i)
+	{
+	  if (exprs[i]->kind == YupielTypeExpr::BINDER &&
+	      exprs[i]->binder == binderCode)
+	    continue;	// its own introduction does not count as a use
+	  uses += countBinderUses(*exprs[i], binderCode);
+	}
+      uses += countBinderUses(*exprs[nrTypes - 1], binderCode);
+      if (ctx[c].usage == YUP_LINEAR && uses != 1)
+	{
+	  IssueWarning(LineNumber(lineNr) << ": linear binder " <<
+		       QUOTE(Token::name(binderCode)) << " is used " << uses <<
+		       " time(s) in the result of this operator, but a linear " <<
+		       "binder must be used exactly once.");
+	  ok = false;
+	}
+      if (ctx[c].usage == YUP_AFFINE && uses > 1)
+	{
+	  IssueWarning(LineNumber(lineNr) << ": affine binder " <<
+		       QUOTE(Token::name(binderCode)) << " is used " << uses <<
+		       " times in the result of this operator, but an affine " <<
+		       "binder may be used at most once.");
+	  ok = false;
+	}
+    }
+  return ok;
+}
+
+void
+YupielTypeSystem::noteCoercion(int smallerCode, int biggerCode)
+{
+  coercionDecls.append(std::make_pair(smallerCode, biggerCode));
+}

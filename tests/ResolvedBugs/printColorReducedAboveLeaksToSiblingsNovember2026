@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude -no-banner -no-advise -ansi-color \
-  < $srcdir/printColorReducedAboveLeaksToSiblingsNovember2026.maude \
+../../src/Main/yupiel -no-banner -no-advise -ansi-color \
+  < $srcdir/printColorReducedAboveLeaksToSiblingsNovember2026.ypl \
   > printColorReducedAboveLeaksToSiblingsNovember2026.out 2>&1
 
 diff $srcdir/printColorReducedAboveLeaksToSiblingsNovember2026.expected printColorReducedAboveLeaksToSiblingsNovember2026.out > /dev/null 2>&1

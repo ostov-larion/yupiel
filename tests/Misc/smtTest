@@ -16,11 +16,11 @@ fi
 fi
 fi
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/smtTest.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/smtTest.ypl -no-banner -no-advise \
   > smtTest.out 2>&1
 
 diff $srcdir/smtTest.expected smtTest.out > /dev/null 2>&1

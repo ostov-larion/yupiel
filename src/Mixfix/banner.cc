@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -38,11 +38,12 @@ printBanner(std::ostream& s, const char* date, const char* time, time_t seconds)
 {
   s << "\t\t     \\||||||||||||||||||/\n";
   s << "\t\t   --- Welcome to " <<
-    Tty(Tty::RED) << 'M' <<
-    Tty(Tty::CYAN) << 'a' <<
-    Tty(Tty::BLUE) << 'u' <<
-    Tty(Tty::MAGENTA) << 'd' <<
+    Tty(Tty::RED) << 'Y' <<
+    Tty(Tty::CYAN) << 'u' <<
+    Tty(Tty::BLUE) << 'p' <<
+    Tty(Tty::MAGENTA) << 'i' <<
     Tty(Tty::GREEN) << 'e' <<
+    Tty(Tty::YELLOW) << 'l' <<
     Tty(Tty::RESET) << " ---\n";
   s << "\t\t     /||||||||||||||||||\\\n";
   s << "\t   " << PACKAGE_STRING << " built: " << date << ' ' << time << '\n';

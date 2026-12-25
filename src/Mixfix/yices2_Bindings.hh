@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -48,7 +48,7 @@ public:
 
 private:
   //
-  //	We identify Maude variables that correspond to SMT variables by a pair
+  //	We identify Yupiel variables that correspond to SMT variables by a pair
   //	where the first component in the variable's sort's index within its module
   //	and the second component is the variables name.
   //

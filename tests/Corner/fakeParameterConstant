@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/fakeParameterConstant.maude -no-banner \
+../../src/Main/yupiel \
+  < $srcdir/fakeParameterConstant.ypl -no-banner \
   > fakeParameterConstant.out 2>&1
 
 diff $srcdir/fakeParameterConstant.expected fakeParameterConstant.out > /dev/null 2>&1

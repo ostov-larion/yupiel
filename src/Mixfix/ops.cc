@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -20,6 +20,18 @@
 
 */
 #define LINE_NUMBER	LineNumber(opDef.types[0].tokens[0].lineNumber())
+
+void
+SyntacticPreModule::addSortFamilyDecl(Token name, const Vector<Token>& params,
+				      Token universe)
+{
+  int nrDecls = sortFamilyDecls.length();
+  sortFamilyDecls.expandBy(1);
+  SortFamilyDecl& decl = sortFamilyDecls[nrDecls];
+  decl.name = name;
+  decl.params = params;  // deep copy
+  decl.universe = universe;
+}
 
 void
 SyntacticPreModule::addVarDecl(Token varName)

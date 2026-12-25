@@ -1,0 +1,18 @@
+set show timing off .
+set show advisories off .
+
+***
+*** Test the MATRIX library module: 2x2 matrices over Nat
+*** acting on Vec{Nat, 2}. See src/Main/matrix.ypl.
+***
+
+load vector .
+load matrix .
+
+select MATRIX .
+
+red entry(mk22(7, 8, 9, 10), 1, 0) .
+red trace2(mk22(1, 2, 3, 4)) .
+red det(mk22(1, 2, 3, 4)) .
+red head(applyVec(mk22(1, 2, 3, 4), pair(5, 6))) .
+red head(tail(applyVec(mk22(1, 2, 3, 4), pair(5, 6)))) .

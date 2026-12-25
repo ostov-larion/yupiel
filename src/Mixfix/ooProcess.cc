@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -400,10 +400,11 @@ SyntacticPreModule::checkAttributeTypes()
 void
 SyntacticPreModule::computeAttributeTypes()
 {
+  Vector<YupielTypeSystem::BinderInfo> emptyCtx;
   for (ClassDecl& c : classDecls)
     {
       for (AttributePair& ap : c.attributes)
-	ap.sort = computeType(ap.type);
+	ap.sort = computeType(ap.type, emptyCtx);
     }
 }
 

@@ -1,0 +1,69 @@
+***
+*** VECTOR -- length-indexed vectors, Vec{A, n} with element
+*** type A and length n, in the Yupiel dependent type system
+*** See TYPESYSTEM.md. This module ships the Nat instance,
+*** Vec{Nat, n}; unicode-string.ypl ships the Char instance
+*** Vec{Char, n} -- a Unicode string of length n -- and
+*** matrix.ypl builds matrices over Vec{Nat, n}.
+***
+*** Operators are declared once, generically in the length,
+*** in the style of LIST{X} in the prelude. Telescope binders
+*** are type-level only, so the declaration
+***
+***   op cons : (n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1} [ctor] .
+***
+*** is the two-argument constructor cons(5, nil) at term
+*** level. Ground carriers Vec{Nat, k} are subsorts of the
+*** schematic carriers Vec{Nat, n} and Vec{Nat, n+1} covering
+*** them, so ground terms parse through the generic
+*** operators and the equations below compute.
+***
+
+fmod VECTOR is
+  protecting NAT .
+
+  type Vec : Type Nat -> Type .
+
+  op nil : -> Vec{Nat, 0} [ctor] .
+  op cons : (n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1} [ctor] .
+
+  vars X Y : Nat .
+  vars XS : Vec{Nat, n} .
+  vars YS : Vec{Nat, m} .
+
+  op head : (n : Nat) Vec{Nat, n+1} -> Nat .
+  eq head(cons(X, XS)) = X .
+
+  op tail : (n : Nat) Vec{Nat, n+1} -> Vec{Nat, n} .
+  eq tail(cons(X, XS)) = XS .
+
+  op append : (n : Nat) (m : Nat) Vec{Nat, n} Vec{Nat, m} -> Vec{Nat, n+m} .
+  eq append(nil, YS) = YS .
+  eq append(cons(X, XS), YS) = cons(X, append(XS, YS)) .
+
+  op length : (n : Nat) Vec{Nat, n} -> Nat .
+  eq length(nil) = 0 .
+  eq length(cons(X, XS)) = s length(XS) .
+
+  op sum : (n : Nat) Vec{Nat, n} -> Nat .
+  eq sum(nil) = 0 .
+  eq sum(cons(X, XS)) = X + sum(XS) .
+
+  ***
+  *** Ground constructors for the carriers Vec{Nat, 1} and
+  *** Vec{Nat, 2}, defined through cons and nil.
+  ***
+  op one : Nat -> Vec{Nat, 1} [ctor] .
+  eq one(X) = cons(X, nil) .
+
+  op pair : Nat Nat -> Vec{Nat, 2} [ctor] .
+  eq pair(X, Y) = cons(X, cons(Y, nil)) .
+
+  ***
+  *** Linear consumption: the !Vec{Nat, n} argument is used
+  *** exactly once, as affine/linear discipline requires.
+  ***
+  op sumLin : (n : Nat) !Vec{Nat, n} -> Nat .
+  eq sumLin(nil) = 0 .
+  eq sumLin(cons(X, XS)) = X + sumLin(XS) .
+endfm

@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/pseudoParametersMarch2023.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/pseudoParametersMarch2023.ypl -no-banner -no-advise \
   > pseudoParametersMarch2023.out 2>&1
 
 diff $srcdir/pseudoParametersMarch2023.expected pseudoParametersMarch2023.out > /dev/null 2>&1

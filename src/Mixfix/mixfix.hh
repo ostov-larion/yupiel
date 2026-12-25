@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -44,7 +44,7 @@ class QuotedIdentifierOpSymbol;
 class LoopSymbol;
 class SymbolType;
 class XmlBuffer;
-class MaudemlBuffer;
+class YupielmlBuffer;
 class Interpreter;
 class Compiler;
 class ProfileModule;
@@ -72,7 +72,7 @@ class Parameter;
 class ParameterDatabase;
 class ObjectConstructorSymbol;
 class StatementTransformer;
-class MaudeLatexBuffer;
+class YupielLatexBuffer;
 class CommutativeDecomposeEqualitySymbol;
 class PrintSettings;
 class ResultSymbol;

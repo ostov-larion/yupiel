@@ -1,10 +1,10 @@
-bin_PROGRAMS = maude
+bin_PROGRAMS = yupiel
 
 if BUILD_COMPILER
   FULL_COMPILER_LIB = ../FullCompiler/libfullCompiler.a
 endif
 
-maude_CPPFLAGS = \
+yupiel_CPPFLAGS = \
 	-I$(top_srcdir)/src/Utility \
 	-I$(top_srcdir)/src/Temporal \
 	-I$(top_srcdir)/src/Interface \
@@ -32,7 +32,7 @@ maude_CPPFLAGS = \
 	-I$(top_srcdir)/src/Parser \
 	-I$(top_srcdir)/src/Mixfix
 
-maude_LDADD = \
+yupiel_LDADD = \
 	../Mixfix/libmixfix.a \
 	../StrategyLanguage/libstrategyLanguage.a \
 	../Meta/libmeta.a \
@@ -63,35 +63,41 @@ maude_LDADD = \
 	$(TECLA_LIBS) \
 	$(LIBSIGSEGV_LIB)
 
-maude_SOURCES = \
+yupiel_SOURCES = \
 	main.cc
 
 data_DATA = \
-	prelude.maude \
-	model-checker.maude \
-	socket.maude \
-	linear.maude \
-	machine-int.maude \
-	term-order.maude \
-	metaInterpreter.maude \
-	smt.maude \
-	file.maude \
-	time.maude \
-	prng.maude \
-	ax-coh-complete.maude
+	prelude.ypl \
+	model-checker.ypl \
+	socket.ypl \
+	linear.ypl \
+	machine-int.ypl \
+	term-order.ypl \
+	metaInterpreter.ypl \
+	smt.ypl \
+	file.ypl \
+	time.ypl \
+	prng.ypl \
+	ax-coh-complete.ypl \
+	vector.ypl \
+	matrix.ypl \
+	unicode-string.ypl
 
 EXTRA_DIST = \
-	prelude.maude \
-	model-checker.maude \
-	socket.maude \
-	linear.maude \
-	machine-int.maude \
-	term-order.maude \
-	metaInterpreter.maude \
-	smt.maude \
-	file.maude \
-	process.maude \
-	time.maude \
-	prng.maude \
-	ax-coh-complete.maude \
-	maude.sty
+	prelude.ypl \
+	model-checker.ypl \
+	socket.ypl \
+	linear.ypl \
+	machine-int.ypl \
+	term-order.ypl \
+	metaInterpreter.ypl \
+	smt.ypl \
+	file.ypl \
+	process.ypl \
+	time.ypl \
+	prng.ypl \
+	ax-coh-complete.ypl \
+	vector.ypl \
+	matrix.ypl \
+	unicode-string.ypl \
+	yupiel.sty

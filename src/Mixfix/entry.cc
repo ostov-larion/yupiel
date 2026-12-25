@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -270,7 +270,8 @@ MixfixModule::addOpDeclaration(Token prefixName,
 			       int latexMacro,
 			       int rpo,
 			       int metadata,
-			       bool& firstDecl)
+			       bool& firstDecl,
+			       const Vector<int>& argUsages)
 {
   Assert(symbolType.getBasicType() != SymbolType::VARIABLE,
 	 "we don't handle variables anymore");
@@ -344,7 +345,7 @@ MixfixModule::addOpDeclaration(Token prefixName,
 			    }
 			  if (metadata != NONE)
 			    insertMetadata(s, s->getOpDeclarations().length(), metadata);
-			  s->addOpDeclaration(domainAndRange, symbolType.hasFlag(SymbolType::CTOR));
+			  s->addOpDeclaration(domainAndRange, symbolType.hasFlag(SymbolType::CTOR), argUsages);
 			  return s;
 			}
 		      else
@@ -638,7 +639,7 @@ MixfixModule::addOpDeclaration(Token prefixName,
   Module::insertSymbol(symbol);
   if (metadata != NONE)
     insertMetadata(symbol, symbol->getOpDeclarations().length(), metadata);
-  symbol->addOpDeclaration(domainAndRange, symbolType.hasFlag(SymbolType::CTOR));
+  symbol->addOpDeclaration(domainAndRange, symbolType.hasFlag(SymbolType::CTOR), argUsages);
   firstDecl = true;
   switch (symbolType.getBasicType())
     {

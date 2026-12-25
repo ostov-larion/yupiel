@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -110,8 +110,9 @@ public:
 			   const Vector<int>& format,
 			   int latexMacro,
 			   int rpo,
-			   int metadata,
-			   bool& firstDecl);
+ 			   int metadata,
+			   bool& firstDecl,
+			   const Vector<int>& argUsages = Vector<int>());
   void addVariableAlias(Token name, Sort* sort);
   int addPolymorph(Token prefixName,
 		   const Vector<Sort*>& domainAndRange,

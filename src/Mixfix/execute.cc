@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -487,7 +487,7 @@ Interpreter::sreduce(const Vector<Token>& subject)
       //
       if (instructionSequence == 0)
 	{
-	  IssueWarning("sreduce unsupported operator (Maude VM compiler).");
+	  IssueWarning("sreduce unsupported operator (Yupiel VM compiler).");
 	  return;
 	}
       //

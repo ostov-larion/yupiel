@@ -64,7 +64,7 @@ endfm
 
 show all .
 
-(5) Some stray lines at the end of term-order.maude that seem to have
+(5) Some stray lines at the end of term-order.ypl that seem to have
 been added in 3.2.2 have been removed. Spotted by Julia Sapiña
 Sanchis <jsapina@upv.es>
 

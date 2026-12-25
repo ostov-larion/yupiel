@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -158,6 +158,22 @@ ImportModule::donateSorts2(ImportModule* copy, Renaming* renaming)
 	{
 	  sort = copy->addSort(id);
 	  sort->setLineNumber(original->getLineNumber());
+	  //
+	  //	Yupiel: copy any dependent-family signature so the
+	  //	importing module can still check applications like
+	  //	Vec{n} of an imported family.
+	  //
+	  if (original->isSortFamily())
+	    {
+	      Vector<int> paramHeads;
+	      Vector<int> paramLevels;
+	      for (int i = 0; i < original->familyArity(); i++)
+		{
+		  paramHeads.append(original->familyParamTypeHead(i));
+		  paramLevels.append(original->familyParamLevel(i));
+		}
+	      sort->setFamilyInfo(paramHeads, paramLevels, original->familyResultLevel());
+	    }
 	}
       else
 	{

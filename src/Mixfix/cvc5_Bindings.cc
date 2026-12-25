@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
     Copyright 2025 Universidad Complutense de Madrid, 28040 Madrid, Spain.
@@ -245,7 +245,7 @@ VariableGenerator::makeBooleanExpr(DagNode* dag)
       if (smtInfo.getType(rangeSort) == SMT_Info::BOOLEAN)
 	{
 	  e = dagToCvc5(dag);
-	  DebugAdvisory("Maude: " << dag << "  cvc5: " << e);
+	  DebugAdvisory("Yupiel: " << dag << "  cvc5: " << e);
 	}
     }
   else if (VariableDagNode* v = dynamic_cast<VariableDagNode*>(dag))

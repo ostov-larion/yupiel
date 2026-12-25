@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -243,7 +243,7 @@ ModuleExpression::latexPrint(ostream& s, const Module* enclosingModule) const
     {
     case MODULE:
       {
-	s << "\\maudeModule{" << Token::latexName(moduleName.code()) << "}";
+	s << "\\yupielModule{" << Token::latexName(moduleName.code()) << "}";
 	break;
       }
     case SUMMATION:
@@ -253,7 +253,7 @@ ModuleExpression::latexPrint(ostream& s, const Module* enclosingModule) const
 	  {
 	    s << sep;
 	    m->latexPrint(s);
-	    sep = "\\maudeSummation";
+	    sep = "\\yupielSummation";
 	  }
 	break;
       }
@@ -261,31 +261,31 @@ ModuleExpression::latexPrint(ostream& s, const Module* enclosingModule) const
       {
 	bool parensNeeded =  (module->getType() == ModuleExpression::SUMMATION);
 	if (parensNeeded)
-	  s << "\\maudeLeftParen";
+	  s << "\\yupielLeftParen";
 	module->latexPrint(s, enclosingModule);
 	if (parensNeeded)
-	  s << "\\maudeRightParen";
-	s << "\\maudeRenaming" << renaming->latexRenaming("\\maudeLeftParen", "\\maudeComma", nullptr, enclosingModule, true) <<
-	  "\\maudeRightParen";
+	  s << "\\yupielRightParen";
+	s << "\\yupielRenaming" << renaming->latexRenaming("\\yupielLeftParen", "\\yupielComma", nullptr, enclosingModule, true) <<
+	  "\\yupielRightParen";
 	break;
       }
     case INSTANTIATION:
       {
 	bool parensNeeded = (module->getType() == ModuleExpression::SUMMATION || module->getType() == ModuleExpression::RENAMING);
 	if (parensNeeded)
-	  s << "\\maudeLeftParen";
+	  s << "\\yupielLeftParen";
 	module->latexPrint(s, enclosingModule);
 	if (parensNeeded)
-	  s << "\\maudeRightParen";
-	s << "\\maudeLeftBrace";
+	  s << "\\yupielRightParen";
+	s << "\\yupielLeftBrace";
 	const char* sep = "";
 	for (const ViewExpression* ve : arguments)
 	  {
 	    s << sep;
-	    sep = "\\maudeComma";
+	    sep = "\\yupielComma";
 	    ve->latexPrint(s, enclosingModule);
 	  }
-	s << "\\maudeRightBrace";
+	s << "\\yupielRightBrace";
 	break;
       }
     case TRANSFORMATION:
@@ -293,34 +293,34 @@ ModuleExpression::latexPrint(ostream& s, const Module* enclosingModule) const
 	//
 	//	Transformer specification.
 	//
-	s << "\\maudeModule{" << Token::latexName(moduleName.code()) << "}";
+	s << "\\yupielModule{" << Token::latexName(moduleName.code()) << "}";
 	//
 	//	Input modules.
 	//
 	if (!inputModules.empty())
 	  {
-	    const char* sep = "\\maudeLeftBracket ";
+	    const char* sep = "\\yupielLeftBracket ";
 	    for (ModuleExpression* m : inputModules)
 	      {
 		s << sep;
 		m->latexPrint(s, enclosingModule);
-		sep = "\\maudeComma ";
+		sep = "\\yupielComma ";
 	      }
-	    s << "\\maudeRightBracket";
+	    s << "\\yupielRightBracket";
 	  }
 	//
 	//	Options.
 	//
 	if (!options.empty() || inputModules.empty())
 	  {
-	    s << "\\maudeLeftParen";
+	    s << "\\yupielLeftParen";
 	    const char* sep = "";
 	    for (int a : options)
 	      {
-		s << sep << "\\maudeQid{" << Token::latexName(a) << "}";
-		sep = "\\maudeSpace";
+		s << sep << "\\yupielQid{" << Token::latexName(a) << "}";
+		sep = "\\yupielSpace";
 	      }
-	    s << "\\maudeRightParen";
+	    s << "\\yupielRightParen";
 	  }
 	//
 	//	Input views.
@@ -328,14 +328,14 @@ ModuleExpression::latexPrint(ostream& s, const Module* enclosingModule) const
 	const Vector<ViewExpression*>& inputViews = getArguments();
 	if (!inputViews.empty())
 	  {
-	    const char* sep = "\\maudeLeftBracket ";
+	    const char* sep = "\\yupielLeftBracket ";
 	    for (ViewExpression* ve : inputViews)
 	      {
 		s << sep;
 		ve->latexPrint(s, enclosingModule);
-		sep = "\\maudeComma ";
+		sep = "\\yupielComma ";
 	      }
-	    s << "\\maudeRightBracket";
+	    s << "\\yupielRightBracket";
 	  }
 	break;
       }
