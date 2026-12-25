@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -90,12 +90,12 @@ bool alwaysAdviseFlag = false;
 bool
 findFile(const string& userFileName, string& directory, string& fileName, int lineNr)
 {
-  static char const* const ext[] = {".maude", ".fm", ".obj", 0};
+  static char const* const ext[] = {".ypl", ".fm", ".obj", 0};
   //
   //	The user gave us a file name userFileName. We want to find the true
   //	file name, which may require added an extension, and the directory where
   //	the file is located; which might be the current directory but could also
-  //	be a Maude library directory, or the directory containing the Maude executable.
+  //	be a Yupiel library directory, or the directory containing the Yupiel executable.
   //
   string::size_type p = userFileName.rfind('/');
   if (p == string::npos)
@@ -112,12 +112,14 @@ findFile(const string& userFileName, string& directory, string& fileName, int li
       if (directoryManager.checkAccess(directory, fileName, R_OK, ext))
 	return true;
       //
-      //	Try any specified Maude library directories.
+      //	Try any specified Yupiel library directories.
       //
-      if (directoryManager.searchPath(MAUDE_LIB, directory, fileName, R_OK, ext))
+      if (directoryManager.searchPath(YUPIEL_LIB, directory, fileName, R_OK, ext))
+	return true;
+      if (directoryManager.searchPath("MAUDE_LIB", directory, fileName, R_OK, ext))  // legacy fallback
 	return true;
       //
-      //	Last hope is the directory containing the Maude executable.
+      //	Last hope is the directory containing the Yupiel executable.
       //
       if (!(executableDirectory.empty()) &&
 	  directoryManager.checkAccess(executableDirectory, fileName, R_OK, ext))

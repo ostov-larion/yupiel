@@ -10,17 +10,17 @@ TESTS = \
 	oo-peg-game2 \
 	prngTest
 
-MAUDE_FILES = \
-	account.maude \
-	rrobin.maude \
-	rent-a-car-store.maude \
-	parameterization.maude \
-	oo-list-2.maude \
-	dining-philosophers5.maude \
-	dining-philosophers6.maude \
-	oo-list-3.maude \
-	oo-peg-game2.maude \
-	prngTest.maude
+YUPIEL_FILES = \
+	account.ypl \
+	rrobin.ypl \
+	rent-a-car-store.ypl \
+	parameterization.ypl \
+	oo-list-2.ypl \
+	dining-philosophers5.ypl \
+	dining-philosophers6.ypl \
+	oo-list-3.ypl \
+	oo-peg-game2.ypl \
+	prngTest.ypl
 
 RESULT_FILES = \
 	account.expected \
@@ -34,4 +34,4 @@ RESULT_FILES = \
 	oo-peg-game2.expected \
 	prngTest.expected
 
-EXTRA_DIST = $(TESTS) $(MAUDE_FILES) $(RESULT_FILES)
+EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

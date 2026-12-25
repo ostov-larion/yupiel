@@ -21,7 +21,7 @@ As usual, messages that don't end in a period come from the operating
 system. There is no need for a removeLink() message since both hard
 and symbolic links can be removed as regular files.
 
-(2) There is now an API for manipulating directories, in file.maude:
+(2) There is now an API for manipulating directories, in file.ypl:
 
 mod DIRECTORY is
   including  CONFIGURATION .

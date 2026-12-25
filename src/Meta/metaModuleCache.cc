@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -58,7 +58,7 @@ MetaModuleCache::MetaModuleCache()
   if (maxSize == UNDEFINED)
     {
       maxSize = DEFAULT_MAX_SIZE;
-      if (const char* value = getenv("MAUDE_META_MODULE_CACHE_SIZE"))
+      if (const char* value = getenv("YUPIEL_META_MODULE_CACHE_SIZE") ? getenv("YUPIEL_META_MODULE_CACHE_SIZE") : getenv("MAUDE_META_MODULE_CACHE_SIZE"))
 	{
 	  int size = atoi(value);
 	  if (size >= MIN_MAX_SIZE && size <= MAX_MAX_SIZE)

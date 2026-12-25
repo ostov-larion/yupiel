@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -41,9 +41,10 @@
 #include "compilationContext.hh"
 
 Sort::Sort(int id)
-  : NamedEntity(id)
+  : NamedEntity(id), familyResultLevel_(0)
 {
   sortComponent = 0;
+  fastTest = 0;
 }
 
 void

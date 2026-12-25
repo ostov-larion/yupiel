@@ -58,7 +58,7 @@ and an example to illustrate this bug is quite complicated.
 
 Found by Santiago, Julia Sapina <jsapina@dsic.upv.es> and Raúl López Rueda
 <ralorueda@gmail.com>, and I have added their example to the test suite as
-/tests/ResolvedBugs/metaNarrowingApplyMarch2023.maude
+/tests/ResolvedBugs/metaNarrowingApplyMarch2023.ypl
 
 (3) Several related bugs where certain complex debugging information that didn't
 use the standard debugging macros (due to complexity) was printed in the debug

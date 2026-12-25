@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -242,10 +242,10 @@ UserLevelRewritingContext::internalErrorHandler(int /* signalNr */)
   //
   //	Assume machine state is bad - so use system calls.
   //
-  static char message1[] = "\nMaude internal error.\nPlease submit a bug report to: ";
+  static char message1[] = "\nYupiel internal error.\nPlease submit a bug report to: ";
   static char message2[] = PACKAGE_BUGREPORT;
-  static char message3[] = "\nPlease include the platform details, Maude version, and a file\n\
-`crash.maude' that can be loaded to reproduce the crash (it may load\n\
+  static char message3[] = "\nPlease include the platform details, Yupiel version, and a file\n\
+`crash.ypl' that can be loaded to reproduce the crash (it may load\n\
 other files). Do not bother trying to simplify your example unless the\n\
 runtime to the bug being visible is greater than 10 seconds.\n\n";
   returnValueDump = write(STDERR_FILENO, message1, sizeof(message1) - 1);
@@ -297,9 +297,9 @@ UserLevelRewritingContext::handleInterrupt()
   //	by a signal. We return true if we dealt with the issue and want
   //	to restart the system call and false to quit.
   //
-  //	If ctrl-C has been pressed we want to quit the system call so Maude
+  //	If ctrl-C has been pressed we want to quit the system call so Yupiel
   //	can respond to the user - might cause issues with files and sockets
-  //	but we prefer Maude to be responsive.
+  //	but we prefer Yupiel to be responsive.
   //
   //	If it was cause by an info request we want to continue as normal. If
   //	there are both ctrl-C and info events we treat it as a ctrl-C.
@@ -403,7 +403,7 @@ UserLevelRewritingContext::changePrompt()
 {
   if (debugLevel == 0)
     {
-      ioManager.setPrompt("Maude> ");
+      ioManager.setPrompt("Yupiel> ");
       setDebugMode(false);
     }
   else
@@ -494,7 +494,7 @@ UserLevelRewritingContext::printStatusReportCommon()
   struct timeval t;
   gettimeofday(&t, 0);
   time_t secs = t.tv_sec;
-  cerr << "====> Maude status report on " << ctime(&secs);
+  cerr << "====> Yupiel status report on " << ctime(&secs);
 
   Int64 mbTotal = 0;
   Int64 eqTotal = 0;

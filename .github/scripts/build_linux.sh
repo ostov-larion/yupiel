@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Build script for Maude (Linux)
+# Build script for Yupiel (Linux)
 
 set -e
 
@@ -26,10 +26,10 @@ cd ..
 
 # Change version for development versions
 if ! is_release; then
-	sed -i "s/AC_INIT(\[Maude\],\[[^]]*\]/AC_INIT([Maude],[git-$(git rev-parse --short=6 HEAD)]/" configure.ac
+	sed -i "s/AC_INIT(\[Yupiel\],\[[^]]*\]/AC_INIT([Yupiel],[git-$(git rev-parse --short=6 HEAD)]/" configure.ac
 fi
 
-# Build Maude
+# Build Yupiel
 autoreconf -i
 mkdir linux64
 cd linux64
@@ -42,11 +42,11 @@ cd linux64
 
 make -j 2
 
-# Strip maude binary
-strip src/Main/maude
+# Strip yupiel binary
+strip src/Main/yupiel
 
 # Generate the release package
-zip -j9X "Maude-$(zip_version)-linux-x86_64.zip" src/Main/maude ../src/Main/*.maude ../src/Main/*.sty
+zip -j9X "Yupiel-$(zip_version)-linux-x86_64.zip" src/Main/yupiel ../src/Main/*.ypl ../src/Main/*.sty
 
 # Run the tests
 make check

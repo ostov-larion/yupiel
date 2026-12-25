@@ -42,7 +42,7 @@ left-hand side of a strategy definition.
 
 Now, the following warning is shown
 
-  Warning: "example.maude", line 15 (smod MAIN): left-hand side of strategy definition
+  Warning: "example.ypl", line 15 (smod MAIN): left-hand side of strategy definition
     sd st := idle .
   would be instantiated to match 0 by a strategy to expression mapping.
   The definition would be ill-formed and thus it cannot be used.
@@ -63,7 +63,7 @@ sort name in the next declaration. This can be reproduced by
 
 New features
 =============
-(1) There are two new modules LTL+ and MODEL-CHECKER+ in the model-checker.maude
+(1) There are two new modules LTL+ and MODEL-CHECKER+ in the model-checker.ypl
 file, written by José Meseguer, that facilitate using the Maude LTL model
 checker to obtain witnesses of existential properties.
 
@@ -100,7 +100,7 @@ when invalid names are encountered. For instance,
 
 now cause Maude to show
 
-  Warning: "example.maude", line 2 (fmod FOO): Not:Valid is not a valid sort name.
+  Warning: "example.ypl", line 2 (fmod FOO): Not:Valid is not a valid sort name.
   Warning: <standard input>, line 1 (fmod FOO): this module contains one or more
   errors that could not be patched up and thus it cannot be used or imported.
 
@@ -116,6 +116,6 @@ may become problematic when they are included in instantiated sorts. For example
 
 will now show
 
-  Warning: "file.maude", line 1 (view Bad`,Name): Bad`,Name is not a valid view name.
+  Warning: "file.ypl", line 1 (view Bad`,Name): Bad`,Name is not a valid view name.
 
 This and the previous change derive from the bug report #19 by @rjsun06.

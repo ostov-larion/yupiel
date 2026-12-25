@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 2 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2017 SRI International, Menlo Park, CA 94025, USA.
 
@@ -64,7 +64,7 @@ string		("\""{stringContent}*"\"")
 normal		([^[:cntrl:] ()\[\]{},`_"]|{string})
 normalSeq	({normal}("`"{normal})*)
 special		("_"|("`"[()\[\]{},]))
-maudeId		(({special}|{normalSeq})+)
+yupielId		(({special}|{normalSeq})+)
 
 
 %%
@@ -73,7 +73,7 @@ maudeId		(({special}|{normalSeq})+)
 	current = inputRope.begin();
 	endOfRope = false;
 
-{maudeId}|[()\[\]{},]				tokenList.append(Token::fixUp(yytext));
+{yupielId}|[()\[\]{},]				tokenList.append(Token::fixUp(yytext));
 \004						{
 						  if (endOfRope)
 						    return &tokenList;

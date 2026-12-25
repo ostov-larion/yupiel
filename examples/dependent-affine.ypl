@@ -1,0 +1,61 @@
+***
+***\tDependent sorts, HoTT-style binding and affine/linear usage
+***\tin operator signatures. See TYPESYSTEM.md for the design.
+***
+***\tRun with:  yupiel examples/dependent-affine.ypl
+***
+
+fmod DEPENDENT-AFFINE is
+  ***
+  ***\tA dependent sort family: Vec applied to a Nat index gives
+  ***\ta sort (a length-indexed vector type). Families end in a
+  ***\tuniverse: Vec : Nat -> Type.
+  ***
+  sort Nat .
+  op zero : -> Nat .
+  op succ : Nat -> Nat .
+
+  sort Vec : Nat -> Type .
+
+  ***
+  ***\tConstructors. The binder (n : Nat) introduces n for the
+  ***\trest of the signature; each binder is also an explicit
+  ***\targument of the operator.
+  ***
+  op nil : -> Vec{zero} .
+  op cons : (n : Nat) Vec{n} -> Vec{succ} .
+
+  ***
+  ***\tA linear argument (!xs): the Vec argument must be used
+  ***\texactly once in the signature (here: as the Vec{n} type
+  ***\tof the result). An affine argument (?xs) may be used at
+  ***\tmost once; no prefix means unrestricted use.
+  ***
+  op sumVec : (n : Nat) !Vec{n} -> Nat .
+  op dupVec : (n : Nat) ?Vec{n} -> Vec{n} .
+
+  ***
+  ***\tPi types as argument types: (f : Nat) => Nat is a
+  ***\tfunction type. Sigma types: (x : Nat) {Vec{x}} is the
+  ***\tpair of a Nat with a vector of that length.
+  ***
+  op applyMap : (f : Nat) => Nat (n : Nat) Vec{n} -> Vec{n} .
+  op unSigma : (x : Nat) {Vec{x}} -> Nat .
+
+  ***
+  ***\tThe identity type family from HoTT is built in:
+  ***\tId : (A : Type) -> A -> A -> Type.
+  ***
+  op refl : (A : Type) (a : A) (b : A) -> Id{A,a,b} .
+
+  ***
+  ***\tConcrete uses: Vec{zero} is its own carrier sort, so
+  ***\tplain equations over nil work as usual.
+  ***
+  op vec0 : -> Vec{zero} .
+  op head0 : Vec{zero} -> Nat .
+  eq vec0 = nil .
+  eq head0(nil) = zero .
+endfm
+
+red head0(vec0) .

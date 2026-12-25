@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -29,15 +29,15 @@ SyntacticView::latexType(const Type& type, const Module* module)
 {
   if (type.kind)
     {
-      string result = "\\maudeLeftBracket";
+      string result = "\\yupielLeftBracket";
       const char* sep = "";
       for (auto& t : type.tokens)
 	{
 	  result += sep;
 	  result += MixfixModule::latexSort(t.code(), module);
-	  sep = "\\maudeComma";
+	  sep = "\\yupielComma";
 	}
-      return result + "\\maudeRightBracket";
+      return result + "\\yupielRightBracket";
     }
   return MixfixModule::latexSort(type.tokens[0].code(), module);
 }
@@ -48,37 +48,37 @@ SyntacticView::latexShowView(ostream& s)
   //
   //	Generate header.
   //
-  s << "\\par\\maudeKeyword{view}\\maudeSpace\\maudeView{" << Token::latexName(id()) << "}";
+  s << "\\par\\yupielKeyword{view}\\yupielSpace\\yupielView{" << Token::latexName(id()) << "}";
   int nrParameters = getNrParameters();
   if (nrParameters > 0)
     {
-      s << "$\\maudeLeftBrace\\maudeParameter{" << Token::latexName(getParameterName(0)) << "}\\maudeParameterColon";
+      s << "$\\yupielLeftBrace\\yupielParameter{" << Token::latexName(getParameterName(0)) << "}\\yupielParameterColon";
       getParameterTheoryExpression(0)->latexPrint(s);
       for (int i = 1; i < nrParameters; ++i)
 	{
-	  s << "\\maudeComma\\maudeSpace\\maudeParameter{" << Token::latexName(getParameterName(i)) << "}\\maudeParameterColon";
+	  s << "\\yupielComma\\yupielSpace\\yupielParameter{" << Token::latexName(getParameterName(i)) << "}\\yupielParameterColon";
 	  getParameterTheoryExpression(i)->latexPrint(s);
 	}
-      s << "\\maudeRightBrace$";
+      s << "\\yupielRightBrace$";
     }
-  s << "\\maudeSpace\\maudeKeyword{from}\\maudeSpace";
+  s << "\\yupielSpace\\yupielKeyword{from}\\yupielSpace";
   getFrom()->latexPrint(s);
-  s << "\\maudeSpace\\maudeKeyword{to}\\maudeSpace";
+  s << "\\yupielSpace\\yupielKeyword{to}\\yupielSpace";
   ImportModule* toModule = getToModule();
   getTo()->latexPrint(s, toModule);  // the target must have the same set of parameters as the view
-  s << "\\maudeSpace\\maudeKeyword{is}\n";
+  s << "\\yupielSpace\\yupielKeyword{is}\n";
   //
   //	Generate sort/op/class mappings.
   //
   ImportModule* fromTheory = getFromTheory();
   if (getNrSortMappings() + getNrOpMappings() + getNrClassMappings() > 0)
     {
-      string renaming = latexRenaming("\\par\\maudeIndent $",
-				      "$\\maudeEndStatement\n\\par\\maudeIndent $",
+      string renaming = latexRenaming("\\par\\yupielIndent $",
+				      "$\\yupielEndStatement\n\\par\\yupielIndent $",
 				      fromTheory,
 				      toModule,
 				      false);
-      s << renaming << "$\\maudeEndStatement\n";
+      s << renaming << "$\\yupielEndStatement\n";
     }
   //
   //	Generate variable declarations.
@@ -91,13 +91,13 @@ SyntacticView::latexShowView(ostream& s)
 	{
 	  if (startNew)
 	    {
-	      s << "\\par\\maudeIndent" << (i.lastWithCurrentDef ? "\\maudeKeyword{var}$" : "\\maudeKeyword{vars}$");
+	      s << "\\par\\yupielIndent" << (i.lastWithCurrentDef ? "\\yupielKeyword{var}$" : "\\yupielKeyword{vars}$");
 	      startNew = false;
 	    }
-	  s << "\\maudeSpace" << Token::latexIdentifier(i.varName.code());
+	  s << "\\yupielSpace" << Token::latexIdentifier(i.varName.code());
 	  if (i.lastWithCurrentDef)
 	    {
-	      s << "\\maudeHasSort" << latexType(*j, fromTheory) << "$\\maudeEndStatement\n";
+	      s << "\\yupielHasSort" << latexType(*j, fromTheory) << "$\\yupielEndStatement\n";
 	      ++j;
 	      startNew = true;
 	    }
@@ -108,58 +108,58 @@ SyntacticView::latexShowView(ostream& s)
   //
   for (const auto& i : opTermList)
     {
-      s << "\\par$\\maudeIndent\\maudeKeyword{" << (i.msg ? "msg" : "op") << "}\\maudeSpace" <<
+      s << "\\par$\\yupielIndent\\yupielKeyword{" << (i.msg ? "msg" : "op") << "}\\yupielSpace" <<
 	MixfixModule::latexTokenVector(i.fromBubble, 0, i.fromBubble.size() - 1) <<
-	"\\maudeSpace\\maudeKeyword{to}\\maudeSpace\\maudeKeyword{term}\\maudeSpace" <<
-	MixfixModule::latexTokenVector(i.toBubble, 1, i.toBubble.size() - 1) << "$\\maudeEndStatement\n";
+	"\\yupielSpace\\yupielKeyword{to}\\yupielSpace\\yupielKeyword{term}\\yupielSpace" <<
+	MixfixModule::latexTokenVector(i.toBubble, 1, i.toBubble.size() - 1) << "$\\yupielEndStatement\n";
     }
   //
   //	We generate strat->expr mappings as unparsed bubbles.
   //
   for (const auto& i : stratExprList)
     {
-      s << "\\par$\\maudeIndent\\maudeKeyword{strat}\\maudeSpace" <<
+      s << "\\par$\\yupielIndent\\yupielKeyword{strat}\\yupielSpace" <<
 	MixfixModule::latexTokenVector(i.fromBubble, 0, i.fromBubble.size() - 1) <<
-	"\\maudeSpace\\maudeKeyword{to}\\maudeSpace\\maudeKeyword{expr}\\maudeSpace" <<
-	MixfixModule::latexTokenVector(i.toBubble, 1, i.toBubble.size() - 1) << "$\\maudeEndStatement\n";
+	"\\yupielSpace\\yupielKeyword{to}\\yupielSpace\\yupielKeyword{expr}\\yupielSpace" <<
+	MixfixModule::latexTokenVector(i.toBubble, 1, i.toBubble.size() - 1) << "$\\yupielEndStatement\n";
     }
-  s << "\\par\\maudeKeyword{endv}\n";
+  s << "\\par\\yupielKeyword{endv}\n";
 }
 
 void
 SyntacticView::latexShowProcessedView(ostream& s)
 {
-  s << "\\par\\maudeKeyword{view}\\maudeSpace\\maudeView{" << Token::latexName(id()) << "}";
+  s << "\\par\\yupielKeyword{view}\\yupielSpace\\yupielView{" << Token::latexName(id()) << "}";
   int nrParameters = getNrParameters();
   if (nrParameters > 0)
     {
-      s << "$\\maudeLeftBrace\\maudeParameter{" << Token::latexName(getParameterName(0)) <<
-	"}\\maudeParameterColon" << getParameterTheory(0)->latexModuleExpression();
+      s << "$\\yupielLeftBrace\\yupielParameter{" << Token::latexName(getParameterName(0)) <<
+	"}\\yupielParameterColon" << getParameterTheory(0)->latexModuleExpression();
       for (int i = 1; i < nrParameters; ++i)
 	{
-	  s << "\\maudeComma\\maudeSpace\\maudeParameter{" << Token::latexName(getParameterName(i)) <<
-	    "}\\maudeParameterColon" << getParameterTheory(i)->latexModuleExpression();
+	  s << "\\yupielComma\\yupielSpace\\yupielParameter{" << Token::latexName(getParameterName(i)) <<
+	    "}\\yupielParameterColon" << getParameterTheory(i)->latexModuleExpression();
 	}
-      s << "\\maudeRightBrace$";
+      s << "\\yupielRightBrace$";
     }
   ImportModule* fromTheory = getFromTheory();
   ImportModule* toModule = getToModule();
-  s << "\\maudeSpace\\maudeKeyword{from}\\maudeSpace" << fromTheory->latexModuleExpression();
-  s << "\\maudeSpace\\maudeKeyword{to}\\maudeSpace" << toModule->latexModuleExpression();
-  s << "\\maudeSpace\\maudeKeyword{is}\n";
+  s << "\\yupielSpace\\yupielKeyword{from}\\yupielSpace" << fromTheory->latexModuleExpression();
+  s << "\\yupielSpace\\yupielKeyword{to}\\yupielSpace" << toModule->latexModuleExpression();
+  s << "\\yupielSpace\\yupielKeyword{is}\n";
   if (getNrSortMappings() + getNrOpMappings() > 0)
     {
-      string renaming = latexRenaming("\\par\\maudeIndent $",
-				      "$\\maudeEndStatement\n\\par\\maudeIndent $",
+      string renaming = latexRenaming("\\par\\yupielIndent $",
+				      "$\\yupielEndStatement\n\\par\\yupielIndent $",
 				      fromTheory,
 				      toModule,
 				      true);
-      s << renaming << "$\\maudeEndStatement\n";
+      s << renaming << "$\\yupielEndStatement\n";
     }
   for (auto& p : fromTheoryVariableAliases)
     {
-      s << "\\par\\maudeIndent\\maudeKeyword{var}$\\maudeSpace" << Token::latexIdentifier(p.first) <<
-	"\\maudeHasSort" << MixfixModule::latexType(p.second) << "$\\maudeEndStatement\n";
+      s << "\\par\\yupielIndent\\yupielKeyword{var}$\\yupielSpace" << Token::latexIdentifier(p.first) <<
+	"\\yupielHasSort" << MixfixModule::latexType(p.second) << "$\\yupielEndStatement\n";
     }
   //
   //	We need to swap in our own aliases, even if they're empty
@@ -172,22 +172,22 @@ SyntacticView::latexShowProcessedView(ostream& s)
 
   for (const auto& i : getOpTermMap())
     {
-      s << "\\par\\maudeIndent\\maudeKeyword{op}$\\maudeSpace";
+      s << "\\par\\yupielIndent\\yupielKeyword{op}$\\yupielSpace";
       MixfixModule::latexPrettyPrint(s, i.second.first);
-      s << "\\maudeSpace\\maudeKeyword{to}\\maudeSpace\\maudeKeyword{term}\\maudeSpace";
+      s << "\\yupielSpace\\yupielKeyword{to}\\yupielSpace\\yupielKeyword{term}\\yupielSpace";
       MixfixModule::latexPrettyPrint(s, i.second.second);
-      s << "$\\maudeEndStatement\n";
+      s << "$\\yupielEndStatement\n";
     }
   for (const auto& j : getStratExprMap())
     {
       const VisibleModule* vm = safeCastNonNull<const VisibleModule*>(toModule);
-      s << "\\par\\maudeIndent\\maudeKeyword{strat} $";
+      s << "\\par\\yupielIndent\\yupielKeyword{strat} $";
       vm->latexPrintStrategy(s, j.second.call);
-      s << "\\maudeSpace\\maudeKeyword{to expr}\\maudeSpace";
+      s << "\\yupielSpace\\yupielKeyword{to expr}\\yupielSpace";
       vm->latexPrintStrategy(s, j.second.value);
-      s << "$\\maudeEndStatement\n";
+      s << "$\\yupielEndStatement\n";
     }
-  s << "\\par\\maudeKeyword{endv}\n";
+  s << "\\par\\yupielKeyword{endv}\n";
   //
   //	Restore original variable aliases. Check that we didn't generate parsers.
   //

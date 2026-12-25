@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 2 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2020-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -99,7 +99,7 @@ string		("\""{stringContent}*"\"")
 normal		([^[:cntrl:] ()\[\]{},`_"]|{string})
 normalSeq	({normal}("`"{normal})*)
 special		("_"|("`"[()\[\]{},]))
-maudeId		(({special}|{normalSeq})+)
+yupielId		(({special}|{normalSeq})+)
 posRat		({posInt}\/{posInt})
 ratNumber	({anyInt}|{posRat}|(-{posRat}))
 
@@ -150,12 +150,12 @@ ratNumber	({anyInt}|{posRat}|(-{posRat}))
 						  history.push_back(makeStringDagNode(m, yytext));
 						  BEGIN(INITIAL);
 						}
-v{maudeId}					{
+v{yupielId}					{
 						  int code = Token::encode(yytext + 1);
 						  history.push_back(makeVariableDagNode(m, code));
 						  BEGIN(INITIAL);
 						}
-\'|\'{maudeId}					{
+\'|\'{yupielId}					{
 						  int code = Token::encode(yytext + 1);
 						  history.push_back(makeQuotedIdentifierDagNode(m, code));
 						  BEGIN(INITIAL);

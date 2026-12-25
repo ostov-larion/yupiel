@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 strategy-aware model checker.
+    This file is part of the Yupiel strategy-aware model checker.
 
     Copyright 2026 SRI International, Menlo Park, CA 94025, USA.
 

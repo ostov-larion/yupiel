@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/srewrite.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/srewrite.ypl -no-banner -no-advise \
   > srewrite.out 2>&1
 
 diff $srcdir/srewrite.expected srewrite.out > /dev/null 2>&1

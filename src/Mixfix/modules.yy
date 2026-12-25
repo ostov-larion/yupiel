@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -693,7 +693,7 @@ declaration	:	KW_IMPORT moduleExprDot
 			}
 
 		|	KW_SORT			{ tokensClear(); }
-			endSortNameList		{ CM->addSortDecl(tokenSequence); }
+			sortDeclRest
 
 		|	KW_SUBSORT		{ tokensClear(); }
 			endSubsortList		{ CM->addSubsortDecl(tokenSequence); }
@@ -842,7 +842,7 @@ simpleOpName	:	tokenBarColon		{ singleton[0] = $1; CM->addOpDecl(singleton); }
 		|	parenBubble		{ CM->addOpDecl(lexerBubble); }
 		;
 
-domainRangeAttr	:	typeName typeList dra2
+domainRangeAttr	:	opSigType opSigTypeList dra2
 		|	rangeAttr
 		|	badType
 			{
@@ -902,7 +902,7 @@ rangeAttr	:	arrow typeAttr
 			}
 		;
 
-typeAttr	:	typeName attributes expectedDot
+typeAttr	:	opSigType attributes expectedDot
 		|	badType {}
 		;
 
@@ -954,6 +954,144 @@ typeName	:	sortName
 			sortNames ']'
 			{
 			  currentSyntaxContainer->addType(true, tokenSequence);
+			}
+		;
+
+/*
+ *	Yupiel dependent/affine types in operator signatures. depType
+ *	is a single recursive nonterminal used only for the types of
+ *	an op declaration (domainRangeAttr/typeAttr); legacy typeName
+ *	is untouched elsewhere. Forms:
+ *	  !A          linear use (exactly once)
+ *	  ?A          affine use (at most once)
+ *	  *A          unrestricted use (the default; note that after
+ *		      a binder form a leading * is read as Sigma)
+ *	  (x : A)     dependent binder for the rest of the signature
+ *	  (x : A) => B  Pi type
+ *	  (x : A) {B}   Sigma type
+ *	  Vec{n}      dependent sort family application (a sortName)
+ *	  Type        universe (a sortName, checked by YupielTypeSystem)
+ *	The token vector is handed to addType; YupielTypeSystem parses
+ *	and checks it, so views/renamings that receive these tokens
+ *	via addType keep working with the bracket-stripped encoding.
+ */
+depType		:	sortName
+			{
+			  $$ = new Vector<Token>;
+			  $$->append($1);
+			}
+		|	'['			{ tokensClear(); }
+			sortNames ']'
+			{
+			  $$ = new Vector<Token>;
+			  $$->append($1);
+			  appendTokens(*($$), tokenSequence);
+			  tokensClear();
+			  $$->append($4);
+			}
+		|	'!' depType
+			{
+			  $$ = new Vector<Token>;
+			  $$->append($1);
+			  appendTokens(*($$), *($2));
+			  delete $2;
+			}
+		|	'?' depType
+			{
+			  $$ = new Vector<Token>;
+			  $$->append($1);
+			  appendTokens(*($$), *($2));
+			  delete $2;
+			}
+		|	'(' token ':' depType ')' '{'	depType '}'
+			{
+			  $$ = new Vector<Token>;
+			  $$->append($1);
+			  $$->append($2);
+			  $$->append($3);
+			  appendTokens(*($$), *($4));
+			  delete $4;
+			  $$->append($5);
+			  $$->append($6);
+			  appendTokens(*($$), *($7));
+			  delete $7;
+			}
+		|	'(' token ':' depType ')' KW_ARROW2 depType
+			{
+			  $$ = new Vector<Token>;
+			  $$->append($1);
+			  $$->append($2);
+			  $$->append($3);
+			  appendTokens(*($$), *($4));
+			  delete $4;
+			  $$->append($5);
+			  $$->append($6);
+			  appendTokens(*($$), *($7));
+			  delete $7;
+			}
+		|	'(' token ':' depType ')'
+			{
+			  $$ = new Vector<Token>;
+			  $$->append($1);
+			  $$->append($2);
+			  $$->append($3);
+			  appendTokens(*($$), *($4));
+			  delete $4;
+			  $$->append($5);
+			}
+		;
+
+opSigType	:	depType
+			{
+			  Vector<Token>& tokens = *($1);
+			  const char* first = tokens.empty() ? "" :
+			    Token::name(tokens[0].code());
+			  if (first[0] == '[' && first[1] == '\0')
+			    {
+			      Vector<Token> names;
+			      for (int i = 1; i < tokens.length(); ++i)
+				{
+				  const char* n = Token::name(tokens[i].code());
+				  if (!(n[0] == ']' && n[1] == '\0'))
+				    names.append(tokens[i]);
+				}
+			      currentSyntaxContainer->addType(true, names);
+			    }
+			  else
+			    currentSyntaxContainer->addType(false, tokens);
+			  delete $1;
+			}
+		;
+
+opSigTypeList	:	opSigTypeList opSigType
+			{}
+		|	{}
+		;
+
+/*
+ *	Comma-separated parameters of a dependent sort family
+ *	declaration (`sort Vec : Nat -> Type .`). The flattened
+ *	encoding (comma tokens between parameters) is parsed by
+ *	YupielTypeSystem::declareSortFamily.
+ */
+depParamList	:	depType
+			{
+			  $$ = $1;
+			}
+		|	depParamList depType
+			{
+			  $$ = $1;
+			  Token comma;
+			  comma.tokenize(",", lineNumber);
+			  $$->append(comma);
+			  appendTokens(*($$), *($2));
+			  delete $2;
+			}
+		;
+
+universeName	:	sortName
+			{
+			  $$ = $1;
 			}
 		;
 
@@ -1118,6 +1256,23 @@ sortNameList	:	sortNameList sortName	{ tokensStore($2); }
 		
 endSortNameList :	tokenDot		{ tokensStore($1); }
 	    	|	sortNameList dot
+		;
+
+/*
+ *	Rest of a sort declaration after KW_SORT: either a plain list
+ *	of sorts (`sort Nat ZeroNat .`, nullary families in Type0) or
+ *	one dependent family (`sort Vec : Nat -> Type .`). A single
+ *	shared KW_SORT prefix avoids mid-rule-action conflicts.
+ */
+sortDeclRest	:	endSortNameList
+			{
+			  CM->addSortDecl(tokenSequence);
+			}
+		|	sortName ':' depParamList KW_ARROW universeName dot
+			{
+			  CM->addSortFamilyDecl($1, *($3), $5);
+			  delete $3;
+			}
 		;
 
 /*

@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2023-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -31,7 +31,7 @@ ImportModule::latexModuleExpression(bool parameterBrackets) const
     {
     case TEXT:
       {
-	return "\\maudeModule{" + Token::latexName(id()) + "}";
+	return "\\yupielModule{" + Token::latexName(id()) + "}";
       }
     case SUMMATION:
       {
@@ -40,7 +40,7 @@ ImportModule::latexModuleExpression(bool parameterBrackets) const
 	for (const ImportModule* i : importedModules)
 	  {
 	    result += sep;
-	    sep = "\\maudeSummation";
+	    sep = "\\yupielSummation";
 	    result += i->latexModuleExpression(parameterBrackets);
 	  }
 	return result;
@@ -49,11 +49,11 @@ ImportModule::latexModuleExpression(bool parameterBrackets) const
       {
 	string result = baseModule->latexModuleExpression(parameterBrackets);
 	if (baseModule->origin == SUMMATION)
-	  result = "\\maudeLeftParen" + result + "\\maudeRightParen";  // (M + N) * R
-	result += "\\maudeRenaming";
-	result += canonicalRenaming->latexRenaming("\\maudeLeftParen", "\\maudeComma", baseModule,
+	  result = "\\yupielLeftParen" + result + "\\yupielRightParen";  // (M + N) * R
+	result += "\\yupielRenaming";
+	result += canonicalRenaming->latexRenaming("\\yupielLeftParen", "\\yupielComma", baseModule,
 						   this, true);
-	result += "\\maudeRightParen";
+	result += "\\yupielRightParen";
 	return result;
       }
     case PARAMETER:
@@ -61,9 +61,9 @@ ImportModule::latexModuleExpression(bool parameterBrackets) const
 	//
 	//	We need to latex the name of a parameter copy of a theory like X :: T for show modules.
 	//
-	string result = "\\maudeParameter{";
+	string result = "\\yupielParameter{";
 	result += Token::latexName(parameterCopyParameterName);
-	result += "}\\maudeParameterColon";
+	result += "}\\yupielParameterColon";
 	result += baseModule->latexModuleExpression(parameterBrackets);
 	return result;
       }
@@ -71,26 +71,26 @@ ImportModule::latexModuleExpression(bool parameterBrackets) const
       {
 	string result = baseModule->latexModuleExpression(parameterBrackets);
 	if (baseModule->origin == RENAMING)  // can't be SUMMATION
-	  result = "\\maudeLeftParen" + result + "\\maudeRightParen";  // (M * R){...}
-	const char* sep = "\\maudeLeftBrace";
+	  result = "\\yupielLeftParen" + result + "\\yupielRightParen";  // (M * R){...}
+	const char* sep = "\\yupielLeftBrace";
 	for (const Argument* a : savedArguments)
 	  {
 	    result += sep;
-	    sep = "\\maudeComma";
+	    sep = "\\yupielComma";
 	    if (const View* v = dynamic_cast<const View*>(a))
 	      result += v->latexViewExpression(parameterBrackets);
 	    else if (const Parameter* p = dynamic_cast<const Parameter*>(a))
 	      {
 		if (parameterBrackets)
 		  result += "[";
-		result += "\\maudeParameter{";
+		result += "\\yupielParameter{";
 		result += Token::latexName(p->id());
 		result += "}";
 		if (parameterBrackets)
 		  result += "]";
 	      }
 	  }
-	result += "\\maudeRightBrace";
+	result += "\\yupielRightBrace";
 	return result;
       }
     case TRANSFORMATION:
@@ -98,7 +98,7 @@ ImportModule::latexModuleExpression(bool parameterBrackets) const
 	//
 	//	Transformer specification.
 	//
-	string result("\\maudeModule{");
+	string result("\\yupielModule{");
 	result += Token::latexName(transformModule->id());
 	result += "}";
 	//
@@ -106,45 +106,45 @@ ImportModule::latexModuleExpression(bool parameterBrackets) const
 	//
 	if (!inputModules.empty())
 	  {
-	    const char* sep = "\\maudeLeftBracket ";
+	    const char* sep = "\\yupielLeftBracket ";
 	    for (const ImportModule* m : inputModules)
 	      {
 		result += sep;
 		result += m->latexModuleExpression(parameterBrackets);
-		sep = "\\maudeComma ";
+		sep = "\\yupielComma ";
 	      }
-	    result += "\\maudeRightBracket";
+	    result += "\\yupielRightBracket";
 	  }
 	//
 	//	Options.
 	//
 	if (!transformOptions.empty() || inputModules.empty())
 	  {
-	    result += "\\maudeLeftParen";
+	    result += "\\yupielLeftParen";
 	    const char* sep = "";
 	    for (int a : transformOptions)
 	      {
 		result += sep;
-		result += "\\maudeQid{";
+		result += "\\yupielQid{";
 		result += Token::latexName(a);
 		result += "}";
-		sep = "\\maudeSpace";
+		sep = "\\yupielSpace";
 	      }
-	    result +=  "\\maudeRightParen";
+	    result +=  "\\yupielRightParen";
 	  }
 	//
 	//	Input views.
 	//
 	if (!inputViews.empty())
 	  {
-	    const char* sep = "\\maudeLeftBracket ";
+	    const char* sep = "\\yupielLeftBracket ";
 	    for (const View* v : inputViews)
 	      {
 		result += sep;
 		result += v->latexViewExpression(parameterBrackets);
-		sep = "\\maudeComma ";
+		sep = "\\yupielComma ";
 	      }
-	    result += "\\maudeRightBracket";
+	    result += "\\yupielRightBracket";
 	  }
 	break;
       }

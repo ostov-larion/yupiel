@@ -314,6 +314,6 @@ couldn't find sort Foo{Z} renamed from Foo{X} in module BAR{[Z]}
 Maude self-check failure.
 Please submit a bug report to: maude-bugs@lists.cs.illinois.edu
 Please include the platform details, Maude version, and a file
-'crash.maude' that can be loaded to reproduce the crash (it may load
+'crash.ypl' that can be loaded to reproduce the crash (it may load
 other files). Do not bother trying to simplify your example unless the
 runtime to the bug being visible is greater than 10 seconds.

@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/renaming.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/renaming.ypl -no-banner -no-advise \
   > renaming.out 2>&1
 
 diff $srcdir/renaming.expected renaming.out > /dev/null 2>&1

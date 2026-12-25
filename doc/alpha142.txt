@@ -116,10 +116,10 @@ fmod FOO is
   rl f(f = f .
 endfm
 
-Warning: "eof-1.maude", line 5 (fmod FOO): runaway rule:
+Warning: "eof-1.ypl", line 5 (fmod FOO): runaway rule:
   rl f(f = f .
 End of rule not recognized because of open parenthesis.
-Advisory: "eof-1.maude", line 1 (fmod FOO): discarding incomplete module FOO.
+Advisory: "eof-1.ypl", line 1 (fmod FOO): discarding incomplete module FOO.
 Advisory: closing open files.
 
 fmod FOO is 
@@ -130,10 +130,10 @@ fmod FOO is
   eq f(f) = f .
 endfm
 
-Warning: "eof-2.maude", line 5 (fmod FOO): runaway conditional equation:
+Warning: "eof-2.ypl", line 5 (fmod FOO): runaway conditional equation:
   ceq f(f) = f .
 End of conditional equation not recognized because of missing if token.
-Advisory: "eof-2.maude", line 1 (fmod FOO): discarding incomplete module FOO.
+Advisory: "eof-2.ypl", line 1 (fmod FOO): discarding incomplete module FOO.
 Advisory: closing open files.
 
 

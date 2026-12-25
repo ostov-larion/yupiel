@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2003 SRI International, Menlo Park, CA 94025, USA.
 
@@ -48,6 +48,22 @@ public:
   Sort(int id);
 
   void insertSubsort(Sort* subsort);
+  //
+  //	Yupiel dependent type system: a sort declared as a dependent
+  //	family (`sort Vec : Nat -> Type .`) records its signature here
+  //	so that other modules importing this sort can still type check
+  //	family applications like `Vec{n}`. Plain sorts are nullary
+  //	families (no parameters, living in Type0) and need no info.
+  //	paramTypeHead codes: a sort name code for simple parameters,
+  //	-2 for a universe parameter, -3 for a complex (Pi/Sigma) one.
+  //
+  void setFamilyInfo(const Vector<int>& paramTypeHeads,
+		     const Vector<int>& paramLevels, int resultLevel);
+  bool isSortFamily() const;
+  int familyArity() const;
+  int familyParamTypeHead(int i) const;
+  int familyParamLevel(int i) const;
+  int familyResultLevel() const;
   int index() const;
   ConnectedComponent* component() const;
   const Vector<Sort*>& getSubsorts() const;
@@ -88,7 +104,52 @@ private:
   Vector<Sort*> subsorts;
   Vector<Sort*> supersorts;
   NatSet leqSorts;
+  //
+  //	Dependent family signature (empty for plain sorts).
+  //
+  Vector<int> familyParamHeads;
+  Vector<int> familyParamLevels;
+  int familyResultLevel_;
 };
+
+inline void
+Sort::setFamilyInfo(const Vector<int>& paramTypeHeads,
+		    const Vector<int>& paramLevels, int resultLevel)
+{
+  familyParamHeads = paramTypeHeads;  // deep copy
+  familyParamLevels = paramLevels;  // deep copy
+  familyResultLevel_ = resultLevel;
+}
+
+inline bool
+Sort::isSortFamily() const
+{
+  return !(familyParamHeads.empty());
+}
+
+inline int
+Sort::familyArity() const
+{
+  return familyParamHeads.length();
+}
+
+inline int
+Sort::familyParamTypeHead(int i) const
+{
+  return familyParamHeads[i];
+}
+
+inline int
+Sort::familyParamLevel(int i) const
+{
+  return familyParamLevels[i];
+}
+
+inline int
+Sort::familyResultLevel() const
+{
+  return familyResultLevel_;
+}
 
 inline int
 Sort::index() const

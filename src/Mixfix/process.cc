@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -181,6 +181,38 @@ SyntacticPreModule::processSorts()
 	    }
 	}
     }
+  //
+  //	Dependent sort families (`sort Vec : Nat -> Type .`) in the
+  //	Yupiel type system. The family head gets a carrier Sort (so
+  //	the rewriting kernel and importing modules can refer to it,
+  //	and its signature is stored on that Sort), while the checker
+  //	owns the family signature itself.
+  //
+  for (const SortFamilyDecl& decl : sortFamilyDecls)
+    {
+      int code = decl.name.code();
+      if (!Token::isValidSortName(code))
+	{
+	  IssueWarning(LineNumber(decl.name.lineNumber()) << ": " << QUOTE(decl.name) <<
+		       " is not a valid sort name.");
+	  flatModule->markAsBad();
+	}
+      Sort* sort = flatModule->findSort(code);
+      if (sort == 0)
+	{
+	  sort = flatModule->addSort(code);
+	  sort->setLineNumber(decl.name.lineNumber());
+	}
+      else
+	{
+	  IssueWarning(LineNumber(decl.name.lineNumber()) <<
+		       ": redeclaration of sort " << QUOTE(sort) << '.');
+	}
+      if (!typeSystem.declareSortFamily(code, decl.name.lineNumber(),
+					decl.params, decl.universe.code(),
+					flatModule))
+	flatModule->markAsBad();
+    }
 }
 
 void
@@ -219,7 +251,17 @@ SyntacticPreModule::insertSubsorts(const Vector<Sort*> smaller, Vector<Sort*> bi
   for (Sort* ss : smaller)
     {
       for (Sort* bs : bigger)
-	bs->insertSubsort(ss);
+	{
+	  //
+	  //	The Yupiel type system has no subsumption judgment:
+	  //	`A < B` is recorded as a coercion declaration for the
+	  //	rewriting kernel's carrier sorts. The subsort edge
+	  //	itself is still inserted so that statement parsing and
+	  //	term sort inference in the kernel keep working.
+	  //
+	  typeSystem.noteCoercion(ss->id(), bs->id());
+	  bs->insertSubsort(ss);
+	}
     }
 }
 
@@ -270,6 +312,15 @@ SyntacticPreModule::checkOpTypes()
   //	sort names; we don't have the notion of connected components at
   //	this point.
   //
+  //
+  //	Each operator signature is additionally checked as a whole by
+  //	the Yupiel dependent/affine type system: binder scoping,
+  //	sort family applications (Vec{n}), Pi/Sigma types, universes
+  //	and linear/affine binder usage. The checker also interns the
+  //	carrier sorts for dependent type instances, which must happen
+  //	now, before the sort set is closed. Legacy plain/kind types
+  //	take exactly the old path and are unaffected.
+  //
   for (const OpDef& def : opDefs)
     {
       Index nrTypes = def.types.size();
@@ -278,15 +329,43 @@ SyntacticPreModule::checkOpTypes()
 	  Index argPosition = i + 1;
 	  if (argPosition == nrTypes)  // range is argPosition 0
 	    argPosition = 0;
-	  if (!(def.polyArgs.contains(argPosition)))
+	  if (!(def.polyArgs.contains(argPosition)) &&
+	      typeSystem.isLegacyType(def.types[i].tokens, def.types[i].kind, flatModule))
 	    checkType(def.types[i]);
+	}
+      if (nrTypes > 0)
+	{
+	  Vector<YupielTypeSystem::TypeInput> inputs;
+	  for (const Type& type : def.types)
+	    {
+	      YupielTypeSystem::TypeInput input;
+	      input.tokens = type.tokens;
+	      input.kind = type.kind;
+	      inputs.append(input);
+	    }
+	  int lineNr = def.types[0].tokens.empty() ? getLineNumber() :
+	    def.types[0].tokens[0].lineNumber();
+	  if (!typeSystem.checkOpSignature(inputs, flatModule, lineNr))
+	    flatModule->markAsBad();
 	}
     }
 
   // Also checks strategy types
   for (const StratDecl& decl : stratDecls)
     for (const Type& type : decl.types)
-      checkType(type);
+      {
+	if (typeSystem.isLegacyType(type.tokens, type.kind, flatModule))
+	  checkType(type);
+	else
+	  {
+	    Vector<YupielTypeSystem::BinderInfo> emptyCtx;
+	    auto expr = typeSystem.parseType(type.tokens, type.kind);
+	    int lineNr = type.tokens.empty() ? getLineNumber() :
+	      type.tokens[0].lineNumber();
+	    (void) typeSystem.checkType(*expr, emptyCtx, flatModule, lineNr);
+	    (void) typeSystem.lowerType(*expr, flatModule, lineNr);
+	  }
+      }
 }
 
 void
@@ -296,12 +375,18 @@ SyntacticPreModule::computeOpTypes()
     {
       Index nrTypes = def.types.size();
       def.domainAndRange.resize(nrTypes);
+      def.usages.clear();
       for (Index i = 0; i < nrTypes; ++i)
 	{
 	  Index argPosition = i + 1;
 	  if (argPosition == nrTypes)
 	    argPosition = 0;
-	  def.domainAndRange[i] = def.polyArgs.contains(argPosition) ? 0 : computeType(def.types[i]);
+	  bool poly = def.polyArgs.contains(argPosition);
+	  def.domainAndRange[i] = poly ? 0 : computeType(def.types[i]);
+	  if (argPosition != 0)  // usages are per domain argument
+	    def.usages.append(poly ? YUP_UNRESTRICTED :
+			      typeSystem.inferredUsage(def.types[i].tokens,
+						       def.types[i].kind));
 	}
     }
 }
@@ -322,6 +407,19 @@ SyntacticPreModule::computeStrategyTypes()
 Sort*
 SyntacticPreModule::computeType(const Type& type)
 {
+  //
+  //	Dependent/affine types (family applications, Pi/Sigma types,
+  //	universes, binder and usage annotated types) are lowered by
+  //	the Yupiel type system to their interned carrier sorts. Plain
+  //	sorts and [kind] types keep the legacy lowering below.
+  //
+  if (!typeSystem.isLegacyType(type.tokens, type.kind, flatModule))
+    {
+      auto expr = typeSystem.parseType(type.tokens, type.kind);
+      int lineNr = type.tokens.empty() ? getLineNumber() :
+	type.tokens[0].lineNumber();
+      return typeSystem.lowerType(*expr, flatModule, lineNr);
+    }
   if (type.kind)
     {
       Index nrTokens = type.tokens.length();
@@ -399,7 +497,8 @@ SyntacticPreModule::processOps()
 						       opDef.latexMacro,
 						       opDef.rpo,
 						       opDef.metadata,
-						       opDecl.originator);
+						       opDecl.originator,
+						       opDef.usages);
 	  if (flatModule->parameterDeclared(opDecl.symbol))
 	    {
 	      IssueWarning(LineNumber(opDecl.prefixName.lineNumber())  <<

@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -144,7 +144,7 @@ public:
   void endXmlLog();
   void beginLatexLog(const char* fileName);
   void endLatexLog();
-  MaudemlBuffer* getXmlBuffer() const;
+  YupielmlBuffer* getXmlBuffer() const;
 
   void protectCaches();
   void unprotectCaches();
@@ -357,8 +357,8 @@ private:
   static void findLargestVariableNumber(Term* term, mpz_class& largest);
 
   ofstream* xmlLog = nullptr;
-  MaudemlBuffer* xmlBuffer = nullptr;
-  MaudeLatexBuffer* latexBuffer = nullptr;
+  YupielmlBuffer* xmlBuffer = nullptr;
+  YupielLatexBuffer* latexBuffer = nullptr;
 
   int flags = DEFAULT_FLAGS;
   //
@@ -470,7 +470,7 @@ Interpreter::excludedModule(int id)
   return excludedModules.find(id) != excludedModules.end();
 }
 
-inline MaudemlBuffer*
+inline YupielmlBuffer*
 Interpreter::getXmlBuffer() const
 {
   return xmlBuffer;

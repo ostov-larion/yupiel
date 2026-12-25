@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude -no-banner -no-advise \
-  < $srcdir/extensionAttributePrintDecember2026.maude \
+../../src/Main/yupiel -no-banner -no-advise \
+  < $srcdir/extensionAttributePrintDecember2026.ypl \
   > extensionAttributePrintDecember2026.out 2>&1
 
 diff $srcdir/extensionAttributePrintDecember2026.expected extensionAttributePrintDecember2026.out > /dev/null 2>&1

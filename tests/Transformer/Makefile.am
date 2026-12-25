@@ -6,13 +6,13 @@ TESTS = \
 	badViewAdd \
 	axCohComplete
 
-MAUDE_FILES = \
-	tuple.maude \
-	dropEquations.maude \
-	defaultView.maude \
-	badModuleAdd.maude \
-	badViewAdd.maude \
-	axCohComplete.maude
+YUPIEL_FILES = \
+	tuple.ypl \
+	dropEquations.ypl \
+	defaultView.ypl \
+	badModuleAdd.ypl \
+	badViewAdd.ypl \
+	axCohComplete.ypl
 
 RESULT_FILES = \
 	tuple.expected \
@@ -22,4 +22,4 @@ RESULT_FILES = \
 	badViewAdd.expected \
 	axCohComplete.expected
 
-EXTRA_DIST = $(TESTS) $(MAUDE_FILES) $(RESULT_FILES)
+EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

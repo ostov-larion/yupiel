@@ -49,56 +49,56 @@ TESTS = \
 	extensionAttribute \
 	riverCrossing
 
-MAUDE_FILES = \
-	directoryTest.maude \
-	fileTest.maude \
-	timeTest.maude \
-	view.maude \
-	parameterizedView.maude \
-	mapToParameterTheory.maude \
-	badView.maude \
-	dekker.maude \
-	commands.maude \
-	debug.maude \
-	renaming.maude \
-	dataStructures.maude \
-	parameterization.maude \
-	unification.maude \
-	unification2.maude \
-	unification3.maude \
-	attributes.maude \
-	diophantine.maude \
-	variantUnification.maude \
-	filteredVariantUnification.maude \
-	variantNarrowing.maude \
-	meseguerFiniteVariant.maude \
-	variantMatching.maude \
-	CU_Unification.maude \
-	assocUnification.maude \
-	AU_Unification.maude \
-	AU_IrredUnification.maude \
-	AU_and_A_UnificationEdgeCases.maude \
-	sreduce.maude \
-	smtTest.maude \
-	narrow.maude \
-	narrow2.maude \
-	continue.maude \
-	parse.maude \
-	bubble.maude \
-	rot13.maude \
-	pconst.maude \
-	pconst2.maude \
-	pconst3.maude \
-	pconst4.maude \
-	parameterizedConstant.maude \
-	pconst5.maude \
-	initialEqualityPredicate.maude \
-	rpo.maude \
-	attributeConsistency.maude \
-	makeCommand.maude \
-	printAttributeSelect.maude \
-	extensionAttribute.maude \
-	riverCrossing.maude
+YUPIEL_FILES = \
+	directoryTest.ypl \
+	fileTest.ypl \
+	timeTest.ypl \
+	view.ypl \
+	parameterizedView.ypl \
+	mapToParameterTheory.ypl \
+	badView.ypl \
+	dekker.ypl \
+	commands.ypl \
+	debug.ypl \
+	renaming.ypl \
+	dataStructures.ypl \
+	parameterization.ypl \
+	unification.ypl \
+	unification2.ypl \
+	unification3.ypl \
+	attributes.ypl \
+	diophantine.ypl \
+	variantUnification.ypl \
+	filteredVariantUnification.ypl \
+	variantNarrowing.ypl \
+	meseguerFiniteVariant.ypl \
+	variantMatching.ypl \
+	CU_Unification.ypl \
+	assocUnification.ypl \
+	AU_Unification.ypl \
+	AU_IrredUnification.ypl \
+	AU_and_A_UnificationEdgeCases.ypl \
+	sreduce.ypl \
+	smtTest.ypl \
+	narrow.ypl \
+	narrow2.ypl \
+	continue.ypl \
+	parse.ypl \
+	bubble.ypl \
+	rot13.ypl \
+	pconst.ypl \
+	pconst2.ypl \
+	pconst3.ypl \
+	pconst4.ypl \
+	parameterizedConstant.ypl \
+	pconst5.ypl \
+	initialEqualityPredicate.ypl \
+	rpo.ypl \
+	attributeConsistency.ypl \
+	makeCommand.ypl \
+	printAttributeSelect.ypl \
+	extensionAttribute.ypl \
+	riverCrossing.ypl
 
 RESULT_FILES = \
 	directoryTest.expected \
@@ -151,4 +151,4 @@ RESULT_FILES = \
 	extensionAttribute.expected \
 	riverCrossing.expected
 
-EXTRA_DIST = $(TESTS) $(MAUDE_FILES) $(RESULT_FILES)
+EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

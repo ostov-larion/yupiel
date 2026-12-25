@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2010 SRI International, Menlo Park, CA 94025, USA.
 
@@ -176,7 +176,7 @@ SortBdds::appendVariableVector(int firstBddVariable, int nrBddVariables, Vector<
   //	Make a vector of nrBddVariables BDDs that encodes the BDD variables 
   //	firstBddVariable,..., firstBddVVariable + nrBddVVariables - 1 and append it to vec.
   //
-  //	sort of a Maude variable.
+  //	sort of a Yupiel variable.
   //
   for (int i = 0; i < nrBddVariables; ++i)
     vec.append(bdd_ithvar(firstBddVariable + i));

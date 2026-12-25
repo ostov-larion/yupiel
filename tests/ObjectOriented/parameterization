@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/parameterization.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/parameterization.ypl -no-banner -no-advise \
   > parameterization.out 2>&1
 
 diff $srcdir/parameterization.expected parameterization.out > /dev/null 2>&1

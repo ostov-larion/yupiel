@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2010 SRI International, Menlo Park, CA 94025, USA.
 
@@ -47,6 +47,9 @@ public:
   int arity() const;
   void addOpDeclaration(const Vector<Sort*>& domainAndRange,
 			bool constructorFlag);
+  void addOpDeclaration(const Vector<Sort*>& domainAndRange,
+			bool constructorFlag,
+			const Vector<int>& argUsages);
   const Vector<OpDeclaration>& getOpDeclarations() const;
   /* const */ ConnectedComponent* rangeComponent() const;
   const ConnectedComponent* domainComponent(int argNr) const;
@@ -153,7 +156,7 @@ SortTable::specialSortHandling() const
   return sortDiagram.isNull();
 }
 
-inline void 
+inline void
 SortTable::addOpDeclaration(const Vector<Sort*>& domainAndRange, bool constructorFlag)
 {
   Assert(domainAndRange.length() - 1 == nrArgs,
@@ -162,6 +165,20 @@ SortTable::addOpDeclaration(const Vector<Sort*>& domainAndRange, bool constructo
   int nrOpDeclarations = opDeclarations.length();
   opDeclarations.resize(nrOpDeclarations + 1);
   opDeclarations[nrOpDeclarations].setInfo(domainAndRange, constructorFlag);
+  ctorStatus |= constructorFlag ? IS_CTOR : IS_NON_CTOR;
+}
+
+inline void
+SortTable::addOpDeclaration(const Vector<Sort*>& domainAndRange,
+			    bool constructorFlag,
+			    const Vector<int>& argUsages)
+{
+  Assert(domainAndRange.length() - 1 == nrArgs,
+	 "bad domain length of " <<
+	 domainAndRange.length() - 1 << " instead of " << nrArgs);
+  int nrOpDeclarations = opDeclarations.length();
+  opDeclarations.resize(nrOpDeclarations + 1);
+  opDeclarations[nrOpDeclarations].setInfo(domainAndRange, constructorFlag, argUsages);
   ctorStatus |= constructorFlag ? IS_CTOR : IS_NON_CTOR;
 }
 

@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -559,7 +559,7 @@ SocketManagerSymbol::cleanUp(DagNode* objectId)
 {
   //
   //	This function belongs to the ExternalObjectManagerSymbol
-  //	interface and is called by the object system code when a Maude
+  //	interface and is called by the object system code when a Yupiel
   //	object goes away so that the corresponded lower level entitie(s)
   //	can be made to go away.
   //

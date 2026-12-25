@@ -11,18 +11,18 @@ TESTS = \
 	otfVariables \
 	otfVariables2
 
-MAUDE_FILES = \
-	badOmod.maude \
-	badRenaming.maude \
-	badView.maude \
-	badStatement.maude \
-	fakeParameterSort.maude \
-	fakeParameterConstant.maude \
-	attributeOverparsing.maude \
-	ACU_TreeVariableSubproblem.maude \
-	operatorNames.maude \
-	otfVariables.maude \
-	otfVariables2.maude
+YUPIEL_FILES = \
+	badOmod.ypl \
+	badRenaming.ypl \
+	badView.ypl \
+	badStatement.ypl \
+	fakeParameterSort.ypl \
+	fakeParameterConstant.ypl \
+	attributeOverparsing.ypl \
+	ACU_TreeVariableSubproblem.ypl \
+	operatorNames.ypl \
+	otfVariables.ypl \
+	otfVariables2.ypl
 
 RESULT_FILES = \
 	badOmod.expected \
@@ -37,4 +37,4 @@ RESULT_FILES = \
 	otfVariables.expected \
 	otfVariables2.expected
 
-EXTRA_DIST = $(TESTS) $(MAUDE_FILES) $(RESULT_FILES)
+EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

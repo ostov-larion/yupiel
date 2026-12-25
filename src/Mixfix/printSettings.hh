@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel interpreter.
 
     Copyright 2023-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -57,7 +57,7 @@ public:
      PRINT_COMBINE_VARS = 0x2000,	// for variables
      PRINT_LATEX = 0x4000,	// use latex attributes for latex output
      //
-     //	Default settings for Maude interpreter.
+     //	Default settings for Yupiel interpreter.
      //
      DEFAULT_PRINT_FLAGS = PRINT_FORMAT | PRINT_MIXFIX | PRINT_WITH_ALIASES | PRINT_FLAT | PRINT_NUMBER | PRINT_RAT | PRINT_HOOKS | PRINT_LATEX,
      //
