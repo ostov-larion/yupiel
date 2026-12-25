@@ -107,7 +107,7 @@ FreeGeneralExtorFinal::execute(StackMachine* machine) const
     {
       DagNode* a = savedArgs[i];
       int t = a->getSortIndex();
-      state = symbol->traverse(state, t);
+      state = symbol->traverse(state, symbol->diagramSortIndex(i, t, a->symbol()->rangeComponent()));
       argArray[i] = a;
     }
   d->setSortIndex(state);

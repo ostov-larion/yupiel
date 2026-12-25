@@ -208,12 +208,12 @@ public:
   bool hasDependentFamilies(MixfixModule* module);
 
   //
-  //	Universe carrier sorts (flagged Sort::isUniverseTop())
-  //	become tops of the importing module's sort graph -- every
-  //	sort is a subsort of each -- which is what lets a ground
-  //	element term (true : Bool) fill the element argument of a
-  //	fully generic operator. See
-  //	SyntacticPreModule::insertUniverseTopEdges().
+  //	Universe carrier sorts (flagged Sort::isUniverseTop()) are
+  //	above every sort by the leq() convention -- without any
+  //	subsort edges in the sort graph -- which is what lets a
+  //	ground element term (true : Bool) fill the element
+  //	argument of a fully generic operator while connected
+  //	components stay as declared.
   //
   bool isFamilyHead(MixfixModule* module, int headCode);
 

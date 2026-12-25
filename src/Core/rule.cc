@@ -91,7 +91,13 @@ Rule::preprocess()
 {
   PreEquation::preprocess();
   rhs->symbol()->fillInSortInfo(rhs);
-  Assert(getLhs()->getComponent() == rhs->getComponent(), "connected component clash");
+  //
+  //	Yupiel: see Equation::preprocess() -- universe sort on
+  //	either side exempts the same-component requirement.
+  //
+  Assert(getLhs()->getComponent() == rhs->getComponent() ||
+	 getLhs()->getSort()->isUniverseTop() || rhs->getSort()->isUniverseTop(),
+	 "connected component clash");
 }
 
 LhsAutomaton*

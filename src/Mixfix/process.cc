@@ -25,40 +25,6 @@
 //
 
 void
-SyntacticPreModule::insertUniverseTopEdges()
-{
-  Vector<Sort*> universes;
-  for (Sort* s : flatModule->getSorts())
-    if (s->isUniverseTop())
-      universes.append(s);
-  if (universes.empty())
-    return;
-  bool changed = false;
-  for (Sort* u : universes)
-    {
-      for (Sort* s : flatModule->getSorts())
-	{
-	  if (s == u || s->index() == Sort::KIND)
-	    continue;	// kind sorts stay attached to their own
-			// component (donated declarations refer to
-			// them); edges below them would also cycle
-			// through the universe sort's own kind sort
-	  bool duplicate = false;
-	  for (Sort* t : s->getSupersorts())
-	    if (t == u)
-	      { duplicate = true; break; }
-	  if (!duplicate)
-	    {
-	      u->insertSubsort(s);
-	      changed = true;
-	    }
-	}
-    }
-  if (changed)
-    flatModule->recomputeConnectedComponents();
-}
-
-void
 SyntacticPreModule::process()
 {
   flatModule = new VisibleModule(id(), getModuleType(), ImportModule::TEXT, getOwner());
@@ -118,7 +84,6 @@ be patched up and thus it cannot be used or imported.");
   //	Handle ops and vars.
   //
   flatModule->importOps();
-  insertUniverseTopEdges();
   computeOpTypes();
   processOps();
   if (flatModule->isBad())
@@ -455,12 +420,13 @@ SyntacticPreModule::checkOpTypes()
 	edge.second->insertSubsort(edge.first);
     }
   //
-  //	Universe-top edges are NOT inserted here: they would merge
-  //	every connected component into one before importOps(),
-  //	which breaks imported-operator clash detection (the two
-  //	_xor_ declarations of BOOL-OPS/NAT). They are inserted in
-  //	process() after importOps(), followed by a component
-  //	recomputation; see insertUniverseTopEdges() there.
+  //	No universe-top subsort edges are ever inserted into the
+  //	sort graph: Type<lvl> sits above every sort by the leq()
+  //	convention only (see Sort::isUniverseTop()), so connected
+  //	components stay as declared and component based overload
+  //	discrimination (clash detection, import translation,
+  //	parsing) keeps working. See SortTable::diagramSortIndex()
+  //	for the sort diagram side.
   //
 }
 

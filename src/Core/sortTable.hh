@@ -61,6 +61,8 @@ public:
   virtual void finalizeSortInfo();
   virtual bool canProduceErrorSort() const;
   int traverse(int position, int sortIndex) const;
+  int diagramSortIndex(int argNr, int sortIndex,
+		       const ConnectedComponent* argComponent) const;
   bool kindLevelDeclarationsOnly() const;
   const NatSet& getMaximalOpDeclSet(Sort* target);
   //
@@ -231,6 +233,25 @@ SortTable::traverse(int position, int sortIndex) const
     panic();
   */
   return sortDiagram[position + sortIndex];
+}
+
+inline int
+SortTable::diagramSortIndex(int argNr, int sortIndex,
+			    const ConnectedComponent* argComponent) const
+{
+  const ConnectedComponent* component = domainComponent(argNr);
+  if (argComponent == component)
+    return sortIndex;
+  //
+  //	Yupiel: an argument whose least sort lies in a foreign
+  //	component can only fit a universe-typed domain sort
+  //	(Type<lvl>), to which every sort is below by convention
+  //	(see leq()); use that sort's row of the diagram.
+  //
+  for (int j = Sort::FIRST_USER_SORT; j < component->nrSorts(); ++j)
+    if (component->sort(j)->isUniverseTop())
+      return j;
+  return sortIndex;  // ill-sorted term; should not happen for well-formed terms
 }
 
 inline int

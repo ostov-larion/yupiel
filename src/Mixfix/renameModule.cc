@@ -212,18 +212,14 @@ ImportModule::donateSorts2(ImportModule* copy, Renaming* renaming)
     }
   //
   //	Donate our subsort relations, after a possible renaming.
-  //	(Yupiel: universe-top edges -- every sort below Type<lvl> --
-  //	are a per-module device of the dependent type system, rebuilt
-  //	by the importing module after its own importOps(); copying
-  //	them here would merge all connected components before clash
-  //	detection and produce spurious operator clashes.)
+  //	(Yupiel: universe sorts carry no subsort edges -- every sort
+  //	is below Type<lvl> by the leq() convention only -- so there
+  //	is nothing special to skip or rebuild here.)
   //
   for (Index i = 0; i < nrUserSorts; ++i)
     {
       Index nrImports = getNrImportedSubsorts(i);
       const Sort* s = sorts[i];
-      if (s->isUniverseTop())
-	continue;
       const Vector<Sort*>& subsorts = s->getSubsorts();
       Index nrSubsorts = subsorts.size();
       if (nrSubsorts > nrImports)

@@ -58,7 +58,6 @@ public:
   //	(donation must see pre-merge components); see
   //	SyntacticPreModule::process().
   //
-  void recomputeConnectedComponents();
   virtual void closeSignature();
   virtual void closeFixUps();
   virtual void closeTheory();

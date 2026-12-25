@@ -126,8 +126,8 @@ the kernel and meta-level can inspect it
   declaration serves every element type; `sum`, `sumLin` and
   the ground constructors `one` and `pair` are the Nat
   instance operations over `Vec{Nat, n}`.
-* `unicode-string.ypl` (`UNICODE-STRING`, plus the small
-  `CHAR-APPEND` helper) — a Unicode string of length `n` is
+* `unicode-string.ypl` (`UNICODE-STRING`) — a Unicode string
+  of length `n` is
   literally `Vec{Char, n}`: `unil`, `ucons`, `uhead`, `utail`,
   `uappend`, `ulength`, and `toString` converting to the
   legacy flat `String` sort.
@@ -164,11 +164,14 @@ carrier sorts can be interned. It deliberately does not include:
 * arithmetic reasoning about compound indices: inclusion between
   carriers is decided by fragment shape (`n`, `n+1`, `n+m`, ground
   numerals), not by evaluating index terms;
-* ground terms through fully generic element-type operators:
-  `cons : (A : Type) (n : Nat) A Vec{A, n} -> Vec{A, n+1}` checks
-  as a signature, but its element argument lowers to the universe
-  sort, so ground terms are built through concrete instances
-  (`Vec{Nat, n}`, `Vec{Char, n}`) as in the library modules;
+* ground terms through the `=>` Pi-form of fully generic
+  element-type operators: `cons : (x : A) => Vec{A, n} ->
+  Vec{A, n + 1}` lowers the bound element to a Pi-sort term
+  argument, so nested ground terms do not reduce; write the
+  erasure-equivalent `(n : Nat) A Vec{A, n} -> Vec{A, n + 1}`
+  instead, whose element argument lowers to the universe sort
+  Type0 (special in `leq()` only, with no sort-graph edges) and
+  accepts ground terms of any element type;
 * term-level introduction/elimination for Pi and Sigma types:
   they currently lower to carrier sorts over which no ground
   terms are constructed.

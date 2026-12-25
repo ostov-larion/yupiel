@@ -84,15 +84,6 @@ Sort::registerConnectedSorts(ConnectedComponent* component)
 }
 
 void
-Sort::resetComponent()
-{
-  sortComponent = 0;
-  sortIndex = SORT_UNKNOWN;
-  fastTest = 0;
-  leqSorts.clear();
-}
-
-void
 Sort::processSubsorts()
 {
   for (Sort* s : subsorts)
