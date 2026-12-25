@@ -105,6 +105,28 @@ bool
 YupielTypeSystem::isLegacyType(const Vector<Token>& tokens, bool kindFlag,
 		       MixfixModule* module)
 {
+  //
+  //	A universe-shaped name (Type, Type1, ...) that the module
+  //	itself declares as an ordinary sort -- META-TERM's
+  //	`sorts Sort Kind Type .` -- is a plain legacy sort there,
+  //	not a universe expression: lowering it through the type
+  //	system would invent a phantom Type0 carrier in place of
+  //	the declared Type sort and break the module's equations.
+  //	Universe carriers interned by internUniverseSort() are
+  //	flagged Sort::isUniverseTop() and stay on the dependent
+  //	path; a module with no such declared sort (VECTOR, say)
+  //	finds nothing here and takes the universe path as before.
+  //
+  if (!kindFlag && tokens.length() == 1 && module != 0)
+    {
+      int lvl;
+      if (isUniverseCode(tokens[0].code(), lvl))
+	{
+	  Sort* declared = module->findSort(tokens[0].code());
+	  if (declared != 0 && !declared->isUniverseTop())
+	    return true;
+	}
+    }
   if (isLegacyType(tokens, kindFlag))
     return true;
   if (kindFlag || tokens.length() != 1)
@@ -860,6 +882,185 @@ YupielTypeSystem::internNamedSort(MixfixModule* module, int code, int lineNr)
   return sort;
 }
 
+//
+//	Intern the carrier sort of universe Type<level>, named
+//	Type0, Type1, ... (not Type, which is META-TERM's sort in
+//	the prelude), and record it as a top of this module's sort
+//	grapgh: SyntacticPreModule inserts a subsort edge from
+//	every sort of the module to each universe sort before the
+//	sort set is closed.
+//
+Sort*
+YupielTypeSystem::internUniverseSort(MixfixModule* module, int level, int lineNr,
+				     bool carrierUse)
+{
+  std::string name = std::string("Type") + std::to_string(level);
+  Sort* sort = internNamedSort(module, Token::encode(name.c_str()), lineNr);
+  //
+  //	Only a carrier use (a type variable appearing as an
+  //	element type, e.g. the A in Vec{A, n}) flags the sort as
+  //	a graph top. A binder domain such as (T : Type) -- where
+  //	Type may be a genuine module sort, as in META-TERM --
+  //	must not: that phantom Type0 stays an ordinary sort.
+  //
+  if (carrierUse)
+    sort->setUniverseTop();
+  return sort;
+}
+
+bool
+YupielTypeSystem::hasDependentFamilies(MixfixModule* module)
+{
+  if (module == 0)
+    return false;
+  if (!(localFamilies.empty()))
+    return true;
+  for (Sort* s : module->getSorts())
+    if (s->isSortFamily())
+      return true;
+  return false;
+}
+
+static bool
+codeInVector(const Vector<int>& v, int code)
+{
+  for (int c : v)
+    if (c == code)
+      return true;
+  return false;
+}
+
+static void
+collectBoundNames(YupielTypeExpr& expr, Vector<int>& bound)
+{
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::BINDER:
+      bound.append(expr.binder);
+      collectBoundNames(*expr.domain, bound);
+      break;
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      bound.append(expr.binder);
+      collectBoundNames(*expr.domain, bound);
+      collectBoundNames(*expr.codomain, bound);
+      break;
+    default:
+      break;
+    }
+}
+
+static bool
+isIdentifierWord(const std::string& word)
+{
+  if (word.empty())
+    return false;
+  unsigned char first = static_cast<unsigned char>(word[0]);
+  if (!(std::isalpha(first) || first == '_'))
+    return false;
+  for (char ch : word)
+    {
+      unsigned char u = static_cast<unsigned char>(ch);
+      if (!(std::isalnum(u) || ch == '_' || ch == '\''))
+	return false;
+    }
+  return true;
+}
+
+void
+YupielTypeSystem::considerTypeVar(int code, MixfixModule* module,
+				  const Vector<int>& bound, Vector<int>& out)
+{
+  if (codeInVector(bound, code) || codeInVector(out, code))
+    return;
+  if (module->findSort(code) != 0)
+    return;
+  int lvl;
+  Family fam;
+  if (isUniverseCode(code, lvl))
+    return;
+  if (lookupFamily(module, code, fam))
+    return;
+  if (code == Token::encode("Id"))
+    return;	// the built-in identity family
+  out.append(code);
+}
+
+void
+YupielTypeSystem::collectCandidates(YupielTypeExpr& expr, MixfixModule* module,
+				    const Vector<int>& bound, Vector<int>& out)
+{
+  switch (expr.kind)
+    {
+    case YupielTypeExpr::SORT_APP:
+      if (expr.indexArgs.empty())
+	considerTypeVar(expr.head, module, bound, out);
+      {
+	Family fam;
+	bool haveFam = lookupFamily(module, expr.head, fam);
+	for (std::size_t ai = 0; ai < expr.indexArgs.size(); ++ai)
+	  {
+	    const std::string& arg = expr.indexArgs[ai];
+	    //
+	    //	Only an argument filling a universe-typed parameter
+	    //	of the family is a type variable (the A in
+	    //	Vec{A, n}). Value indices (n, zero, ...) are not:
+	    //	seeding `zero` as a binder would misclassify the
+	    //	ground length 0 of Vec{A, zero} as a named schematic
+	    //	fragment and drop the Vec{A, zero} < Vec{A, n}
+	    //	carrier edge that lets nil fill a Vec{A, n} slot.
+	    //
+	    if (haveFam && ai < fam.paramHeads.length() && fam.paramHeads[ai] != -2)
+	      continue;
+	    std::string word = trim(arg);
+	    while (!(word.empty()) && word.back() == '`')
+	      word.pop_back();	// bubble artifact, cf. makeSortApp
+	    if (isIdentifierWord(word))
+	      considerTypeVar(Token::encode(word.c_str()), module, bound, out);
+	  }
+      }
+      break;
+    case YupielTypeExpr::BINDER:
+      collectCandidates(*expr.domain, module, bound, out);
+      break;
+    case YupielTypeExpr::PI:
+    case YupielTypeExpr::SIGMA:
+      collectCandidates(*expr.domain, module, bound, out);
+      collectCandidates(*expr.codomain, module, bound, out);
+      break;
+    default:
+      break;
+    }
+}
+
+Vector<int>
+YupielTypeSystem::implicitTypeVarCodes(const Vector<TypeInput>& types,
+				       MixfixModule* module)
+{
+  Vector<int> result;
+  if (module == 0 || !hasDependentFamilies(module))
+    return result;
+  std::vector<std::unique_ptr<YupielTypeExpr> > exprs;
+  for (const TypeInput& type : types)
+    exprs.push_back(parseType(type.tokens, type.kind));
+  Vector<int> bound;
+  for (auto& expr : exprs)
+    collectBoundNames(*expr, bound);
+  for (auto& expr : exprs)
+    collectCandidates(*expr, module, bound, result);
+  return result;
+}
+
+bool
+YupielTypeSystem::isBareUniverseBinder(const Vector<Token>& tokens, bool kindFlag,
+				       const Vector<BinderInfo>& ctx)
+{
+  if (kindFlag || tokens.length() != 1)
+    return false;
+  const BinderInfo* binder = findBinder(ctx, tokens[0].code());
+  return binder != 0 && binder->type->kind == YupielTypeExpr::UNIVERSE;
+}
+
 Sort*
 YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
 			    MixfixModule* module, int lineNr)
@@ -878,12 +1079,7 @@ YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
 	  if (const BinderInfo* binder = findBinder(ctx, expr.head))
 	    {
 	      if (binder->type->kind == YupielTypeExpr::UNIVERSE)
-		{
-		  int lvl = binder->type->universe;
-		  std::string name = lvl == 0 ? std::string("Type") :
-		    std::string("Type") + std::to_string(lvl);
-		  return internNamedSort(module, Token::encode(name.c_str()), lineNr);
-		}
+		return internUniverseSort(module, binder->type->universe, lineNr, true);
 	    }
 	  return internNamedSort(module, expr.head, lineNr);
 	}
@@ -892,11 +1088,7 @@ YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
       return carrier;
       }
     case YupielTypeExpr::UNIVERSE:
-      {
-	std::string name = expr.universe == 0 ? std::string("Type") :
-	  std::string("Type") + std::to_string(expr.universe);
-	return internNamedSort(module, Token::encode(name.c_str()), lineNr);
-      }
+      return internUniverseSort(module, expr.universe, lineNr, false);
     case YupielTypeExpr::PI:
     case YupielTypeExpr::SIGMA:
       {
@@ -1010,7 +1202,7 @@ YupielTypeSystem::classifyFragment(const std::string& raw,
     }
   bool atLeastOne;
   bool singleWord = word.find_first_of(" \t({[`") == std::string::npos;
-  if (singleWord && !isNumeralFragment(word, atLeastOne))
+  if (singleWord && word != "zero" && !isNumeralFragment(word, atLeastOne))
     {
       //
       //	An undeclared single word in index position is a
@@ -1145,6 +1337,25 @@ YupielTypeSystem::checkOpSignature(const Vector<TypeInput>& types,
   bool ok = true;
   Vector<BinderInfo> ctx;
   //
+  //	Seed implicit type variables: free sort names in this
+  //	signature (the A in Vec{A, n+1} -> A) are universe binders
+  //	quantified over the whole signature.
+  //
+  std::vector<std::unique_ptr<YupielTypeExpr> > implicitExprs;
+  for (int code : implicitTypeVarCodes(types, module))
+    {
+      auto expr = std::make_unique<YupielTypeExpr>();
+      expr->kind = YupielTypeExpr::UNIVERSE;
+      expr->universe = 0;
+      BinderInfo info;
+      info.code = code;
+      info.type = expr.get();
+      info.usage = YUP_UNRESTRICTED;
+      info.level = 1;	// Type : Type1
+      ctx.append(info);
+      implicitExprs.push_back(std::move(expr));
+    }
+  //
   //	Domain types, left to right: each may introduce a binder
   //	((x : A)) or refer to binders introduced earlier ((y : Vec{x})).
   //
@@ -1177,7 +1388,8 @@ YupielTypeSystem::checkOpSignature(const Vector<TypeInput>& types,
       //	Legacy plain/kind types keep the exact legacy semantics
       //	(including: poly arguments do not declare their sorts).
       //
-      if (!isLegacyType(types[i].tokens, types[i].kind, module))
+      if (!isLegacyType(types[i].tokens, types[i].kind, module) ||
+	  isBareUniverseBinder(types[i].tokens, types[i].kind, ctx))
 	(void) lowerType(expr, ctx, module, lineNr);	// intern pre-closeSortSet
     }
   //
@@ -1187,7 +1399,8 @@ YupielTypeSystem::checkOpSignature(const Vector<TypeInput>& types,
   int rangeLevel = checkType(*exprs[nrTypes - 1], ctx, module, lineNr);
   if (rangeLevel < 0)
     ok = false;
-  if (!isLegacyType(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, module))
+  if (!isLegacyType(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, module) ||
+      isBareUniverseBinder(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, ctx))
     (void) lowerType(*exprs[nrTypes - 1], ctx, module, lineNr);
 
   //

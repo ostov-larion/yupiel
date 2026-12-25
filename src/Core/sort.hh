@@ -60,6 +60,8 @@ public:
   void setFamilyInfo(const Vector<int>& paramTypeHeads,
 		     const Vector<int>& paramLevels, int resultLevel);
   bool isSortFamily() const;
+  bool isUniverseTop() const;
+  void setUniverseTop();
   int familyArity() const;
   int familyParamTypeHead(int i) const;
   int familyParamLevel(int i) const;
@@ -86,6 +88,7 @@ public:
   //	for use by ConnectedComponent only
   //
   void registerConnectedSorts(ConnectedComponent* component);
+  void resetComponent();	// for Module::recomputeConnectedComponents()
   void processSubsorts();
   void computeLeqSorts();
 
@@ -110,6 +113,13 @@ private:
   Vector<int> familyParamHeads;
   Vector<int> familyParamLevels;
   int familyResultLevel_;
+  //
+  //	Universe carrier sort (Type0, Type1, ...): marked when
+  //	lowered as the sort of a type-variable element argument,
+  //	so every sort becomes its subsort (see
+  //	SyntacticPreModule::insertUniverseTopEdges()).
+  //
+  bool universeTop_;
 };
 
 inline void
@@ -149,6 +159,18 @@ inline int
 Sort::familyResultLevel() const
 {
   return familyResultLevel_;
+}
+
+inline bool
+Sort::isUniverseTop() const
+{
+  return universeTop_;
+}
+
+inline void
+Sort::setUniverseTop()
+{
+  universeTop_ = true;
 }
 
 inline int

@@ -252,6 +252,19 @@ public:
   Symbol* findSymbol(int name,
 		     const Vector<ConnectedComponent*>& domainComponents,
 		     ConnectedComponent* rangeComponent);
+  //
+  //	Like findSymbol() but comparing the domain and range sort
+  //	names (token ids) of the first operator declaration
+  //	exactly, rather than sort components. Needed where a
+  //	module's sort components have been merged into one by
+  //	universe-top edges (SyntacticPreModule::
+  //	insertUniverseTopEdges): component comparison can no
+  //	longer tell overloaded operators apart there, and
+  //	import translation must not pick up the wrong overload
+  //	(e.g. Nat's _+_ instead of String's).
+  //
+  Symbol* findSymbolBySortIds(int name,
+			      const Vector<int>& domainAndRangeIds);
   
   QuotedIdentifierSymbol* findQuotedIdentifierSymbol(const ConnectedComponent* component) const;
   StringSymbol* findStringSymbol(const ConnectedComponent* component) const;

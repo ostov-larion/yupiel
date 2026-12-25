@@ -364,6 +364,17 @@ ImportTranslation::translateRegularSymbol(Symbol* symbol,
   for (int i = 0; i < nrArgs; ++i)
     sortNames[i] = symbol->domainComponent(i)->sort(Sort::FIRST_USER_SORT)->id();
   sortNames[nrArgs] = symbol->rangeComponent()->sort(Sort::FIRST_USER_SORT)->id();
+  //
+  //	The sort ids of the symbol's first operator declaration,
+  //	for exact lookup in the target module (see
+  //	MixfixModule::findSymbolBySortIds).
+  //
+  Vector<int> declSortIds(nrArgs + 1);
+  {
+    const Vector<Sort*>& dr = symbol->getOpDeclarations()[0].getDomainAndRange();
+    for (int i = 0; i <= nrArgs; ++i)
+      declSortIds[i] = dr[i]->id();
+  }
 
   for (RenamingList::const_iterator i = renamings.begin(), e = renamings.end(); i != e; ++i)
     {
@@ -385,7 +396,10 @@ ImportTranslation::translateRegularSymbol(Symbol* symbol,
 	  //	Translate domain and range sorts.
 	  //
 	  for (int j = 0; j <= nrArgs; ++j)
-	    sortNames[j] = r->renameSort(sortNames[j]);
+	    {
+	      sortNames[j] = r->renameSort(sortNames[j]);
+	      declSortIds[j] = r->renameSort(declSortIds[j]);
+	    }
 	}
     }
   //
@@ -395,7 +409,9 @@ ImportTranslation::translateRegularSymbol(Symbol* symbol,
   Vector<ConnectedComponent*> domainComponents(nrArgs);
   for (int i = 0; i < nrArgs; ++i)
     domainComponents[i] = target->findSort(sortNames[i])->component();
-  Symbol* s = target->findSymbol(id, domainComponents, target->findSort(sortNames[nrArgs])->component());
+  Symbol* s = target->findSymbolBySortIds(id, declSortIds);
+  if (s == 0)
+    s = target->findSymbol(id, domainComponents, target->findSort(sortNames[nrArgs])->component());
   //
   //	Because we use a return value of 0 to indicate an op->term mapping we never
   //	want to return 0 due to an internal error - even in the optimized build.
@@ -453,7 +469,15 @@ ImportTranslation::findTargetVersionOfSymbol(Symbol* symbol)
   Sort* targetSort = target->findSort(rs->id());
   Assert(targetSort != 0, "couldn't find sort  " << rs << " in " << target);
   ConnectedComponent* rangeComponent = targetSort->component();
-  Symbol* targetSymbol = target->findSymbol(symbol->id(), domainComponents, rangeComponent);
+  Vector<int> declSortIds(nrArgs + 1);
+  {
+    const Vector<Sort*>& dr = symbol->getOpDeclarations()[0].getDomainAndRange();
+    for (int i = 0; i <= nrArgs; ++i)
+      declSortIds[i] = dr[i]->id();
+  }
+  Symbol* targetSymbol = target->findSymbolBySortIds(symbol->id(), declSortIds);
+  if (targetSymbol == 0)
+    targetSymbol = target->findSymbol(symbol->id(), domainComponents, rangeComponent);
   Assert(targetSymbol != 0, "couldn't find symbol " << symbol << " in " << target);
   return targetSymbol;
 }

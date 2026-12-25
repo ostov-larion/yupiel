@@ -961,6 +961,59 @@ MixfixModule::instantiatePolymorph(int polymorphIndex, int kindIndex)
   return symbol;
 }
 
+Symbol*
+MixfixModule::findSymbolBySortIds(int name,
+				  const Vector<int>& domainAndRangeIds)
+{
+  int nrArgs = domainAndRangeIds.length() - 1;
+  IntMap::const_iterator first = firstSymbols.find(name);
+  if (first != firstSymbols.end())
+    {
+      for (int i = first->second; i != NONE; i = symbolInfo[i].next)
+	{
+	  Symbol* s = getSymbols()[i];
+	  Assert(s->id() == name, "name lookup error " <<
+		 Token::name(s->id()) << " vs " << Token::name(name));
+	  const Vector<OpDeclaration>& decls = s->getOpDeclarations();
+	  if (decls.isNull())
+	    continue;
+	  const Vector<Sort*>& domainAndRange = decls[0].getDomainAndRange();
+	  if (s->arity() == nrArgs)
+	    {
+	      bool sameDomainAndRange = true;
+	      for (int j = 0; j <= nrArgs; j++)
+		{
+		  if (domainAndRange[j]->id() != domainAndRangeIds[j])
+		    {
+		      sameDomainAndRange = false;
+		      break;
+		    }
+		}
+	      if (sameDomainAndRange)
+		return s;
+	    }
+	  else if (nrArgs > 2)
+	    {
+	      if (symbolInfo[i].symbolType.hasFlag(SymbolType::ASSOC))
+		{
+		  bool sameDomain = true;
+		  for (int j = 0; j < nrArgs; j++)
+		    {
+		      if (domainAndRangeIds[j] != domainAndRange[0]->id())
+			{
+			  sameDomain = false;
+			  break;
+			}
+		    }
+		  if (sameDomain && domainAndRangeIds[nrArgs] == domainAndRange[2]->id())
+		    return s;
+		}
+	    }
+	}
+    }
+  return 0;
+}
+
 QuotedIdentifierSymbol*
 MixfixModule::findQuotedIdentifierSymbol(const ConnectedComponent* component) const
 {

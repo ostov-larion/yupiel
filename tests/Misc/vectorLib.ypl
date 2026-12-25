@@ -20,3 +20,22 @@ red head(pair(5, 6)) .
 red head(tail(pair(5, 6))) .
 red length(append(cons(1, nil), cons(2, cons(3, nil)))) .
 red sum(append(cons(1, nil), cons(2, cons(3, nil)))) .
+
+***
+*** The generic operators at element type Bool, in an
+*** extension of VECTOR. head/tail/length/append are
+*** element-generic, so one declaration serves Bool here
+*** and Nat above.
+***
+
+fmod BOOL-VECTOR is
+  protecting VECTOR .
+  protecting BOOL .
+endfm
+
+select BOOL-VECTOR .
+
+red head(cons(true, cons(false, nil))) .
+red head(tail(cons(true, cons(false, nil)))) .
+red length(cons(true, cons(false, nil))) .
+red head(append(cons(true, nil), cons(false, nil))) .

@@ -51,6 +51,14 @@ public:
   virtual ~Module();
 
   virtual void closeSortSet();
+  //
+  //	Rebuild the connected components and sort indices from
+  //	the current subsort graph. Used by the dependent type
+  //	system after inserting universe-top edges post-import
+  //	(donation must see pre-merge components); see
+  //	SyntacticPreModule::process().
+  //
+  void recomputeConnectedComponents();
   virtual void closeSignature();
   virtual void closeFixUps();
   virtual void closeTheory();

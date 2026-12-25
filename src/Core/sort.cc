@@ -41,7 +41,7 @@
 #include "compilationContext.hh"
 
 Sort::Sort(int id)
-  : NamedEntity(id), familyResultLevel_(0)
+  : NamedEntity(id), familyResultLevel_(0), universeTop_(false)
 {
   sortComponent = 0;
   fastTest = 0;
@@ -81,6 +81,15 @@ Sort::registerConnectedSorts(ConnectedComponent* component)
 	    s->registerConnectedSorts(component);
 	}
     }
+}
+
+void
+Sort::resetComponent()
+{
+  sortComponent = 0;
+  sortIndex = SORT_UNKNOWN;
+  fastTest = 0;
+  leqSorts.clear();
 }
 
 void

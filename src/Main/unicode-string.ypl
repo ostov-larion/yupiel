@@ -13,9 +13,31 @@
 *** are declared once, generically in the length.
 ***
 
+***
+*** CHAR-APPEND -- append a character to a flat string.
+***
+*** Kept separate from UNICODE-STRING so that the string
+*** concatenation _+_ stays unambiguous: UNICODE-STRING
+*** protects VECTOR, whose universe-top edges merge every
+*** sort component into one, after which the parser can no
+*** longer tell String concatenation from Nat addition by
+*** component alone.
+***
+
+fmod CHAR-APPEND is
+  protecting STRING .
+
+  vars A : String .
+  vars C : Char .
+
+  op catChar : String Char -> String .
+  eq catChar(A, C) = A + C .
+endfm
+
 fmod UNICODE-STRING is
   protecting STRING .
   protecting VECTOR .
+  protecting CHAR-APPEND .
 
   op unil : -> Vec{Char, 0} [ctor] .
   op ucons : (n : Nat) Char Vec{Char, n} -> Vec{Char, n+1} [ctor] .
@@ -48,5 +70,5 @@ fmod UNICODE-STRING is
 
   op $toString : (n : Nat) Vec{Char, n} String -> String .
   eq $toString(unil, A) = A .
-  eq $toString(ucons(C, S), A) = $toString(S, A + C) .
+  eq $toString(ucons(C, S), A) = $toString(S, catChar(A, C)) .
 endfm
