@@ -324,6 +324,26 @@ SyntacticPreModule::checkOpTypes()
   for (const OpDef& def : opDefs)
     {
       Index nrTypes = def.types.size();
+      //
+      //	In a dependent signature, a segment that is just the name
+      //	of a telescope binder (the A in
+      //	cons : (A : Type) (n : Nat) A Vec{A, n} -> Vec{A, n+1})
+      //	is a type variable, not a sort name: the legacy checker
+      //	must neither warn about nor declare a sort called A.
+      //	Collect this signature's binder names so the per-segment
+      //	legacy check below can skip them; genuine sort tokens in
+      //	the same signature keep the exact legacy treatment.
+      //
+      Vector<int> binderCodes;
+      for (const Type& type : def.types)
+	{
+	  if (!typeSystem.isLegacyType(type.tokens, type.kind, flatModule))
+	    {
+	      auto expr = typeSystem.parseType(type.tokens, type.kind);
+	      if (expr->kind == YupielTypeExpr::BINDER)
+		binderCodes.append(expr->binder);
+	    }
+	}
       for (Index i = 0; i < nrTypes; ++i)
 	{
 	  Index argPosition = i + 1;
@@ -331,7 +351,17 @@ SyntacticPreModule::checkOpTypes()
 	    argPosition = 0;
 	  if (!(def.polyArgs.contains(argPosition)) &&
 	      typeSystem.isLegacyType(def.types[i].tokens, def.types[i].kind, flatModule))
-	    checkType(def.types[i]);
+	    {
+	      for (const Token& t : def.types[i].tokens)
+		{
+		  bool isBinder = false;
+		  for (int bc : binderCodes)
+		    if (bc == t.code())
+		      { isBinder = true; break; }
+		  if (!isBinder)
+		    (void) getSort(t);
+		}
+	    }
 	}
       if (nrTypes > 0)
 	{
@@ -363,9 +393,26 @@ SyntacticPreModule::checkOpTypes()
 	    int lineNr = type.tokens.empty() ? getLineNumber() :
 	      type.tokens[0].lineNumber();
 	    (void) typeSystem.checkType(*expr, emptyCtx, flatModule, lineNr);
-	    (void) typeSystem.lowerType(*expr, flatModule, lineNr);
+	    (void) typeSystem.lowerType(*expr, emptyCtx, flatModule, lineNr);
 	  }
       }
+  //
+  //	Read the dependent carrier lattice into the sort graph:
+  //	every ground carrier (Vec{Nat, 0}) becomes a subsort of the
+  //	schematic carriers covering it (Vec{Nat, n}, Vec{Nat, n+1}),
+  //	which is what lets ground terms parse through
+  //	length-generic operators. Must happen now, before the sort
+  //	set is closed.
+  //
+  for (const auto& edge : typeSystem.carrierSubsorts())
+    {
+      bool duplicate = false;
+      for (Sort* s : edge.first->getSupersorts())
+	if (s == edge.second)
+	  { duplicate = true; break; }
+      if (!duplicate)
+	edge.second->insertSubsort(edge.first);
+    }
 }
 
 void
@@ -376,17 +423,53 @@ SyntacticPreModule::computeOpTypes()
       Index nrTypes = def.types.size();
       def.domainAndRange.resize(nrTypes);
       def.usages.clear();
+      //
+      //	Dependent signatures are lowered left to right, carrying
+      //	the telescope binders along, so a bare universe binder
+      //	(the A in Vec{A, n}) lowers to the universe sort in every
+      //	segment, exactly as during checking.
+      //
+      //
+      //	Telescope binders are type-level only: like the parameters
+      //	of LIST{X} in the prelude, they contribute no term
+      //	argument, so cons : (n : Nat) Nat Vec{Nat, n} ->
+      //	Vec{Nat, n+1} lowers to the two-argument operator
+      //	cons : Nat Vec{Nat, n} -> Vec{Nat, n+1} and ground terms
+      //	cons(5, nil) parse. Binders are still recorded (in order)
+      //	so later segments lower against the full context.
+      //
+      Vector<YupielTypeSystem::BinderInfo> ctx;
+      std::vector<std::unique_ptr<YupielTypeExpr> > keepAlive;
+      def.domainAndRange.clear();
       for (Index i = 0; i < nrTypes; ++i)
 	{
 	  Index argPosition = i + 1;
 	  if (argPosition == nrTypes)
 	    argPosition = 0;
+	  auto expr = typeSystem.parseType(def.types[i].tokens,
+					   def.types[i].kind);
+	  bool binder = argPosition != 0 &&
+	    expr->kind == YupielTypeExpr::BINDER;
 	  bool poly = def.polyArgs.contains(argPosition);
-	  def.domainAndRange[i] = poly ? 0 : computeType(def.types[i]);
-	  if (argPosition != 0)  // usages are per domain argument
-	    def.usages.append(poly ? YUP_UNRESTRICTED :
-			      typeSystem.inferredUsage(def.types[i].tokens,
-						       def.types[i].kind));
+	  if (binder)
+	    {
+	      YupielTypeSystem::BinderInfo info;
+	      info.code = expr->binder;
+	      info.type = expr->domain.get();
+	      info.usage = expr->usage;
+	      info.level = 0;	// lowering reads the type, not the level
+	      ctx.append(info);
+	    }
+	  else
+	    {
+	      def.domainAndRange.append(poly ? 0 :
+				computeType(def.types[i], ctx));
+	      if (argPosition != 0)  // usages are per domain argument
+		def.usages.append(poly ? YUP_UNRESTRICTED :
+				  typeSystem.inferredUsage(def.types[i].tokens,
+							   def.types[i].kind));
+	    }
+	  keepAlive.push_back(std::move(expr));
 	}
     }
 }
@@ -394,18 +477,20 @@ SyntacticPreModule::computeOpTypes()
 void
 SyntacticPreModule::computeStrategyTypes()
 {
+  Vector<YupielTypeSystem::BinderInfo> emptyCtx;
   for (StratDecl& decl : stratDecls)
     {
       int nrTypes = decl.types.length();
       decl.domainAndSubject.expandTo(nrTypes);
 
       for (int i = 0; i < nrTypes; i++)
-	decl.domainAndSubject[i] = computeType(decl.types[i]);
+	decl.domainAndSubject[i] = computeType(decl.types[i], emptyCtx);
     }
 }
 
 Sort*
-SyntacticPreModule::computeType(const Type& type)
+SyntacticPreModule::computeType(const Type& type,
+				const Vector<YupielTypeSystem::BinderInfo>& ctx)
 {
   //
   //	Dependent/affine types (family applications, Pi/Sigma types,
@@ -418,7 +503,7 @@ SyntacticPreModule::computeType(const Type& type)
       auto expr = typeSystem.parseType(type.tokens, type.kind);
       int lineNr = type.tokens.empty() ? getLineNumber() :
 	type.tokens[0].lineNumber();
-      return typeSystem.lowerType(*expr, flatModule, lineNr);
+      return typeSystem.lowerType(*expr, ctx, flatModule, lineNr);
     }
   if (type.kind)
     {

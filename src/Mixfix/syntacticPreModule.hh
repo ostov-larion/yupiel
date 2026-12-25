@@ -312,7 +312,8 @@ private:
   void checkType(const Type& type);
   void computeOpTypes();
   void computeStrategyTypes();
-  Sort* computeType(const Type& type);
+  Sort* computeType(const Type& type,
+		      const Vector<YupielTypeSystem::BinderInfo>& ctx);
   void processOps();
   void fixUpSymbols();
   void fixUpSymbol(const OpDecl& opDecl);

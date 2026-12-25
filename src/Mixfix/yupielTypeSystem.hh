@@ -177,7 +177,19 @@ public:
   //	Lower a checked type to its carrier Sort, interning a new
   //	sort for dependent instances when necessary.
   //
-  Sort* lowerType(YupielTypeExpr& expr, MixfixModule* module, int lineNr);
+  Sort* lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
+		MixfixModule* module, int lineNr);
+
+  //
+  //	Subsort edges between interned dependent carriers: every
+  //	ground carrier is a subsort of the schematic carriers that
+  //	subsume it (Vec{Nat, 0} < Vec{Nat, n}, Vec{Nat, 1} <
+  //	Vec{Nat, n+1}). Returned as (smaller, bigger) pairs for
+  //	SyntacticPreModule to insert before the sort set is closed;
+  //	this is what lets ground terms parse through length-generic
+  //	operators such as cons : Nat Vec{Nat, n} -> Vec{Nat, n+1}.
+  //
+  std::vector<std::pair<Sort*, Sort*> > carrierSubsorts();
   bool isFamilyHead(MixfixModule* module, int headCode);
 
   //
@@ -199,8 +211,34 @@ private:
   const BinderInfo* findBinder(const Vector<BinderInfo>& ctx, int code) const;
   int countUsesInArgs(const YupielTypeExpr& expr, const std::string& binderName);
 
+  //
+  //	One index fragment of an interned carrier (Nat, 0, n, n+1,
+  //	n+m, ...), classified against the binder context in which
+  //	the carrier was interned: GROUND fragments are values,
+  //	VAR fragments are schematic (a binder, or an undeclared
+  //	single word as in `vars XS : Vec{n}`), VARP1 is binder+1.
+  //
+  struct CarrierFragment
+  {
+    enum Kind { GROUND, VAR, VARP1 };
+    Kind kind;
+    std::string text;
+    std::string binder;	// VAR/VARP1: the binder name, else empty
+  };
+  struct CarrierInfo
+  {
+    int head;			// family head sort code
+    std::vector<CarrierFragment> frags;
+  };
+  CarrierFragment classifyFragment(const std::string& raw,
+				   const Vector<BinderInfo>& ctx,
+				   MixfixModule* module);
+  void registerCarrier(Sort* sort, YupielTypeExpr& expr,
+		       const Vector<BinderInfo>& ctx, MixfixModule* module);
+
   std::map<int, Family> localFamilies;
   std::map<std::string, Sort*> internedSorts;
+  std::map<Sort*, CarrierInfo> carriers;
   Vector<std::pair<int, int> > coercionDecls;
 };
 

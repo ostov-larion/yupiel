@@ -1,0 +1,34 @@
+***
+*** MATRIX -- matrices of natural numbers indexed by their
+*** dimensions. Mat{A, r, c} is the dependent family of
+*** r-by-c matrices over the element type A; this module
+*** ships the Nat instance Mat{Nat, r, c} together with the
+*** concrete 2x2-by-2x2 operators, which compute on ground
+*** terms. Matrix-times-vector uses Vec{Nat, c} from VECTOR.
+***
+
+fmod MATRIX is
+  protecting NAT .
+  protecting VECTOR .
+
+  type Mat : Type Nat Nat -> Type .
+
+  op mk22 : Nat Nat Nat Nat -> Mat{Nat, 2, 2} [ctor] .
+
+  vars A B C D X Y : Nat .
+
+  op entry : Mat{Nat, 2, 2} Nat Nat -> Nat .
+  eq entry(mk22(A, B, C, D), 0, 0) = A .
+  eq entry(mk22(A, B, C, D), 0, 1) = B .
+  eq entry(mk22(A, B, C, D), 1, 0) = C .
+  eq entry(mk22(A, B, C, D), 1, 1) = D .
+
+  op applyVec : Mat{Nat, 2, 2} Vec{Nat, 2} -> Vec{Nat, 2} .
+  eq applyVec(mk22(A, B, C, D), cons(X, cons(Y, nil))) = cons(A * X + B * Y, cons(C * X + D * Y, nil)) .
+
+  op trace2 : Mat{Nat, 2, 2} -> Nat .
+  eq trace2(mk22(A, B, C, D)) = A + D .
+
+  op det : Mat{Nat, 2, 2} -> Nat .
+  eq det(mk22(A, B, C, D)) = sd(A * D, B * C) .
+endfm

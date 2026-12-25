@@ -695,6 +695,20 @@ declaration	:	KW_IMPORT moduleExprDot
 		|	KW_SORT			{ tokensClear(); }
 			sortDeclRest
 
+/*
+ *	Yupiel dependent type declaration (`type Vec : Type Nat -> Type .`).
+ *	Sorts remain primitive atomic (nullary) types; dependent families
+ *	-- and with them the HoTT/affine type machinery -- are introduced
+ *	only through `type` declarations. Stored and processed exactly
+ *	like the old `sort Name : params -> Type .` family form.
+ */
+		|	KW_TYPE
+			sortName ':' depParamList KW_ARROW universeName dot
+			{
+			  CM->addSortFamilyDecl($2, *($4), $6);
+			  delete $4;
+			}
+
 		|	KW_SUBSORT		{ tokensClear(); }
 			endSubsortList		{ CM->addSubsortDecl(tokenSequence); }
 
@@ -1069,8 +1083,8 @@ opSigTypeList	:	opSigTypeList opSigType
 		;
 
 /*
- *	Comma-separated parameters of a dependent sort family
- *	declaration (`sort Vec : Nat -> Type .`). The flattened
+ *	Comma-separated parameters of a dependent type family
+ *	declaration (`type Vec : Type Nat -> Type .`). The flattened
  *	encoding (comma tokens between parameters) is parsed by
  *	YupielTypeSystem::declareSortFamily.
  */
@@ -1259,19 +1273,14 @@ endSortNameList :	tokenDot		{ tokensStore($1); }
 		;
 
 /*
- *	Rest of a sort declaration after KW_SORT: either a plain list
- *	of sorts (`sort Nat ZeroNat .`, nullary families in Type0) or
- *	one dependent family (`sort Vec : Nat -> Type .`). A single
- *	shared KW_SORT prefix avoids mid-rule-action conflicts.
+ *	Rest of a sort declaration after KW_SORT: a plain list of
+ *	atomic (nullary, primitive) sorts (`sort Nat ZeroNat .`).
+ *	Dependent families are declared with `type`, not `sort`:
+ *	see the KW_TYPE alternative in `declaration` above.
  */
 sortDeclRest	:	endSortNameList
 			{
 			  CM->addSortDecl(tokenSequence);
-			}
-		|	sortName ':' depParamList KW_ARROW universeName dot
-			{
-			  CM->addSortFamilyDecl($1, *($3), $5);
-			  delete $3;
 			}
 		;
 

@@ -252,6 +252,12 @@ int yylex(YYSTYPE* lvalp);
 %token CHANGE_FILE END_OF_INPUT
 
 /*
+ *	Yupiel `type` declarations (dependent families). Declared last
+ *	so that existing token numbers are unchanged.
+ */
+%token <yyToken> KW_TYPE
+
+/*
  *	Nonterminals that return tokens.
  */
 %type <yyToken> stratName attributeName

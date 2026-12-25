@@ -1,0 +1,52 @@
+***
+*** UNICODE-STRING -- length-indexed Unicode strings.
+***
+*** A Unicode string of length n is a vector of Char of
+*** length n: String n is literally Vec{Char, n}, reusing
+*** the Vec family declared in VECTOR. The legacy STRING
+*** sort String remains the flat, unindexed sort used by
+*** the kernel and the meta-level; toString below converts
+*** a length-indexed string to that flat sort.
+***
+*** Single-character string literals and the ascii/char
+*** conversions come from STRING. Like VECTOR, operators
+*** are declared once, generically in the length.
+***
+
+fmod UNICODE-STRING is
+  protecting STRING .
+  protecting VECTOR .
+
+  op unil : -> Vec{Char, 0} [ctor] .
+  op ucons : (n : Nat) Char Vec{Char, n} -> Vec{Char, n+1} [ctor] .
+
+  vars C : Char .
+  vars S : Vec{Char, n} .
+  vars T : Vec{Char, m} .
+  vars A : String .
+
+  op uhead : (n : Nat) Vec{Char, n+1} -> Char .
+  eq uhead(ucons(C, S)) = C .
+
+  op utail : (n : Nat) Vec{Char, n+1} -> Vec{Char, n} .
+  eq utail(ucons(C, S)) = S .
+
+  op uappend : (n : Nat) (m : Nat) Vec{Char, n} Vec{Char, m} -> Vec{Char, n+m} .
+  eq uappend(unil, T) = T .
+  eq uappend(ucons(C, S), T) = ucons(C, uappend(S, T)) .
+
+  op ulength : (n : Nat) Vec{Char, n} -> Nat .
+  eq ulength(unil) = 0 .
+  eq ulength(ucons(C, S)) = s ulength(S) .
+
+  ***
+  *** Conversion to the legacy flat String sort, by a
+  *** tail-recursive helper in the style of LIST.
+  ***
+  op toString : (n : Nat) Vec{Char, n} -> String .
+  eq toString(S) = $toString(S, "") .
+
+  op $toString : (n : Nat) Vec{Char, n} String -> String .
+  eq $toString(unil, A) = A .
+  eq $toString(ucons(C, S), A) = $toString(S, A + C) .
+endfm

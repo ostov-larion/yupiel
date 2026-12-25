@@ -1,61 +1,60 @@
 ***
-***\tDependent sorts, HoTT-style binding and affine/linear usage
-***\tin operator signatures. See TYPESYSTEM.md for the design.
+*** Dependent length-indexed vectors with affine/linear
+*** usage annotations. See TYPESYSTEM.md for the design.
 ***
-***\tRun with:  yupiel examples/dependent-affine.ypl
+*** Run with:  yupiel examples/dependent-affine.ypl
 ***
 
 fmod DEPENDENT-AFFINE is
-  ***
-  ***\tA dependent sort family: Vec applied to a Nat index gives
-  ***\ta sort (a length-indexed vector type). Families end in a
-  ***\tuniverse: Vec : Nat -> Type.
-  ***
-  sort Nat .
-  op zero : -> Nat .
-  op succ : Nat -> Nat .
-
-  sort Vec : Nat -> Type .
+  protecting NAT .
 
   ***
-  ***\tConstructors. The binder (n : Nat) introduces n for the
-  ***\trest of the signature; each binder is also an explicit
-  ***\targument of the operator.
+  *** A dependent type family, declared with `type`:
+  *** Vec{A, n} is the type of vectors of length n over the
+  *** element type A. Plain sorts stay primitive atoms --
+  *** sort Nat comes from NAT -- while families are `type`
+  *** declarations, not sorts.
   ***
-  op nil : -> Vec{zero} .
-  op cons : (n : Nat) Vec{n} -> Vec{succ} .
+  type Vec : Type Nat -> Type .
 
   ***
-  ***\tA linear argument (!xs): the Vec argument must be used
-  ***\texactly once in the signature (here: as the Vec{n} type
-  ***\tof the result). An affine argument (?xs) may be used at
-  ***\tmost once; no prefix means unrestricted use.
+  *** Constructors, generic in the length. The telescope
+  *** binder (n : Nat) is type-level only, so cons is the
+  *** two-argument constructor cons(5, nil) at term level,
+  *** exactly like the operators of LIST{X} in the prelude.
   ***
-  op sumVec : (n : Nat) !Vec{n} -> Nat .
-  op dupVec : (n : Nat) ?Vec{n} -> Vec{n} .
+  op nil : -> Vec{Nat, 0} [ctor] .
+  op cons : (n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1} [ctor] .
+
+  vars X : Nat .
+  vars XS : Vec{Nat, n} .
+  vars YS : Vec{Nat, m} .
+
+  op head : (n : Nat) Vec{Nat, n+1} -> Nat .
+  eq head(cons(X, XS)) = X .
+
+  op tail : (n : Nat) Vec{Nat, n+1} -> Vec{Nat, n} .
+  eq tail(cons(X, XS)) = XS .
+
+  op append : (n : Nat) (m : Nat) Vec{Nat, n} Vec{Nat, m} -> Vec{Nat, n+m} .
+  eq append(nil, YS) = YS .
+  eq append(cons(X, XS), YS) = cons(X, append(XS, YS)) .
 
   ***
-  ***\tPi types as argument types: (f : Nat) => Nat is a
-  ***\tfunction type. Sigma types: (x : Nat) {Vec{x}} is the
-  ***\tpair of a Nat with a vector of that length.
+  *** Affine/linear usage: the !Vec{Nat, n} argument of
+  *** sumLin must be consumed exactly once, which the fold
+  *** does; the ?Vec{Nat, n} argument of dropAff may be
+  *** consumed at most once, and is discarded. No prefix
+  *** means unrestricted use, as in head/tail/append.
   ***
-  op applyMap : (f : Nat) => Nat (n : Nat) Vec{n} -> Vec{n} .
-  op unSigma : (x : Nat) {Vec{x}} -> Nat .
+  op sumLin : (n : Nat) !Vec{Nat, n} -> Nat .
+  eq sumLin(nil) = 0 .
+  eq sumLin(cons(X, XS)) = X + sumLin(XS) .
 
-  ***
-  ***\tThe identity type family from HoTT is built in:
-  ***\tId : (A : Type) -> A -> A -> Type.
-  ***
-  op refl : (A : Type) (a : A) (b : A) -> Id{A,a,b} .
-
-  ***
-  ***\tConcrete uses: Vec{zero} is its own carrier sort, so
-  ***\tplain equations over nil work as usual.
-  ***
-  op vec0 : -> Vec{zero} .
-  op head0 : Vec{zero} -> Nat .
-  eq vec0 = nil .
-  eq head0(nil) = zero .
+  op dropAff : (n : Nat) ?Vec{Nat, n} -> Nat .
+  eq dropAff(XS) = 0 .
 endfm
 
-red head0(vec0) .
+red head(cons(5, cons(6, nil))) .
+red sumLin(cons(1, cons(2, cons(3, nil)))) .
+red dropAff(cons(9, nil)) .

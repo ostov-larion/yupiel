@@ -1,0 +1,10 @@
+#!/bin/sh
+
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
+
+../../src/Main/yupiel \
+  < $srcdir/vectorLib.ypl -no-banner -no-advise \
+  > vectorLib.out 2>&1
+
+diff $srcdir/vectorLib.expected vectorLib.out > /dev/null 2>&1

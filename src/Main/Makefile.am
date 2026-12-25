@@ -78,7 +78,10 @@ data_DATA = \
 	file.ypl \
 	time.ypl \
 	prng.ypl \
-	ax-coh-complete.ypl
+	ax-coh-complete.ypl \
+	vector.ypl \
+	matrix.ypl \
+	unicode-string.ypl
 
 EXTRA_DIST = \
 	prelude.ypl \
@@ -94,4 +97,7 @@ EXTRA_DIST = \
 	time.ypl \
 	prng.ypl \
 	ax-coh-complete.ypl \
+	vector.ypl \
+	matrix.ypl \
+	unicode-string.ypl \
 	yupiel.sty

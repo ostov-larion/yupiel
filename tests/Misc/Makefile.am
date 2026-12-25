@@ -47,7 +47,10 @@ TESTS = \
 	makeCommand \
 	printAttributeSelect \
 	extensionAttribute \
-	riverCrossing
+	riverCrossing \
+	vectorLib \
+	matrixLib \
+	unicodeStringLib
 
 YUPIEL_FILES = \
 	directoryTest.ypl \
@@ -98,7 +101,10 @@ YUPIEL_FILES = \
 	makeCommand.ypl \
 	printAttributeSelect.ypl \
 	extensionAttribute.ypl \
-	riverCrossing.ypl
+	riverCrossing.ypl \
+	vectorLib.ypl \
+	matrixLib.ypl \
+	unicodeStringLib.ypl
 
 RESULT_FILES = \
 	directoryTest.expected \
@@ -149,6 +155,9 @@ RESULT_FILES = \
 	makeCommand.expected \
 	printAttributeSelect.expected \
 	extensionAttribute.expected \
-	riverCrossing.expected
+	riverCrossing.expected \
+	vectorLib.expected \
+	matrixLib.expected \
+	unicodeStringLib.expected
 
 EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

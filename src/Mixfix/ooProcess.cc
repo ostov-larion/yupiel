@@ -400,10 +400,11 @@ SyntacticPreModule::checkAttributeTypes()
 void
 SyntacticPreModule::computeAttributeTypes()
 {
+  Vector<YupielTypeSystem::BinderInfo> emptyCtx;
   for (ClassDecl& c : classDecls)
     {
       for (AttributePair& ap : c.attributes)
-	ap.sort = computeType(ap.type);
+	ap.sort = computeType(ap.type, emptyCtx);
     }
 }
 

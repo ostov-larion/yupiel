@@ -1,0 +1,37 @@
+==========================================
+reduce in VECTOR : head(cons(5, cons(6, nil))) .
+rewrites: 1
+result NzNat: 5
+==========================================
+reduce in VECTOR : tail(cons(5, cons(6, nil))) .
+rewrites: 1
+result Vec{Nat,n+1}: cons(6, nil)
+==========================================
+reduce in VECTOR : length(cons(1, cons(2, cons(3, nil)))) .
+rewrites: 4
+result NzNat: 3
+==========================================
+reduce in VECTOR : sum(cons(1, cons(2, cons(3, nil)))) .
+rewrites: 7
+result NzNat: 6
+==========================================
+reduce in VECTOR : sumLin(cons(1, cons(2, nil))) .
+rewrites: 5
+result NzNat: 3
+==========================================
+reduce in VECTOR : head(pair(5, 6)) .
+rewrites: 2
+result NzNat: 5
+==========================================
+reduce in VECTOR : head(tail(pair(5, 6))) .
+rewrites: 3
+result NzNat: 6
+==========================================
+reduce in VECTOR : length(append(cons(1, nil), cons(2, cons(3, nil)))) .
+rewrites: 6
+result NzNat: 3
+==========================================
+reduce in VECTOR : sum(append(cons(1, nil), cons(2, cons(3, nil)))) .
+rewrites: 9
+result NzNat: 6
+Bye.

@@ -1,0 +1,18 @@
+set show timing off .
+set show advisories off .
+
+***
+*** Test the UNICODE-STRING library module: a Unicode
+*** string of length n is Vec{Char, n}. See
+*** src/Main/unicode-string.ypl.
+***
+
+load vector .
+load unicode-string .
+
+select UNICODE-STRING .
+
+red uhead(ucons("a", ucons("b", unil))) .
+red ulength(ucons("a", ucons("b", unil))) .
+red toString(ucons("a", ucons("b", unil))) .
+red toString(uappend(ucons("x", unil), ucons("y", unil))) .

@@ -1,0 +1,10 @@
+#!/bin/sh
+
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
+
+../../src/Main/yupiel \
+  < $srcdir/matrixLib.ypl -no-banner -no-advise \
+  > matrixLib.out 2>&1
+
+diff $srcdir/matrixLib.expected matrixLib.out > /dev/null 2>&1

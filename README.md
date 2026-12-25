@@ -32,12 +32,14 @@ cumulatively stratified universes `Type`, `Type1`, ...) combined with
 affine/linear usage tracking on operator arguments. The replacement is
 scoped to the `sort` and `op` declarations:
 
-* `sort` now declares a *type family* (`sort Vec : Nat -> Type .`), not just
-  a nullary sort; plain `sort Nat .` is the nullary case (`Nat : Type0`).
-* `op` signatures may use dependent family applications (`Vec{n}`),
-  Pi-binders (`(n : Nat) (xs : Vec{n}) -> Vec{succ}`), Sigma types,
-  identity types (`Id{Nat, a, b}`), and per-argument usage annotations
+* `sort` still declares just primitive atomic sorts; dependent families
+  are declared with `type` (`type Vec : Type Nat -> Type .`).
+* `op` signatures may use dependent family applications (`Vec{Nat, n}`),
+  telescope binders (`(n : Nat) Nat Vec{Nat, n} -> Vec{Nat, n+1}`), Pi/Sigma
+  types, identity types (`Id{Nat, a, b}`), and per-argument usage annotations
   (`!` linear = exactly once, `?` affine = at most once, `*` unrestricted).
+  The standard library ships `VECTOR`, `UNICODE-STRING` (a string of length
+  `n` is `Vec{Char, n}`), and `MATRIX` modules built on these types.
 
 Equational rewriting semantics is unchanged: dependent/affine checking
 happens while `sort`/`op` declarations are elaborated, before any equation
