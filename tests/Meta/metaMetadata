@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/metaMetadata.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/metaMetadata.ypl -no-banner -no-advise \
   > metaMetadata.out 2>&1
 
 diff $srcdir/metaMetadata.expected metaMetadata.out > /dev/null 2>&1

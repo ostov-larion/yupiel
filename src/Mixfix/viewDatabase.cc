@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -90,5 +90,5 @@ void
 ViewDatabase::latexShowNamedViews(ostream& s) const
 {
   for (const auto& p : viewMap)
-    s << "\\par$\\maudeKeyword{view}\\maudeSpace" << p.second->latexViewExpression(true) << "$\n";
+    s << "\\par$\\yupielKeyword{view}\\yupielSpace" << p.second->latexViewExpression(true) << "$\n";
 }

@@ -204,7 +204,7 @@ eq [id] : mt * X:[XOR] * X@@@:[XOR] = X:[XOR] * X@@@:[XOR] [variant extension]
     .
 Warning: <standard input>, line 137 (make LEFT-ID-AC): Not completed: variant
     equations or narrowing rules of the kind of an associative operator with
-    only a left or a right identity (Maude does not support unification modulo
+    only a left or a right identity (Yupiel does not support unification modulo
     these axioms).
 rl [r] : a => b [narrowing] .
 Warning: <standard input>, line 146 (make STRAT-AC): Completion not supported

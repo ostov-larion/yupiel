@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2023-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -27,15 +27,15 @@
 string
 Renaming::latexRenamingType(const set<int>& sorts, const Module* module)
 {
-  string result = "\\maudeLeftBracket";
+  string result = "\\yupielLeftBracket";
   const char* sep = "";
   for (int i : sorts)
    {
      result += sep;
      result += MixfixModule::latexSort(i, module);
-     sep = "\\maudeComma";
+     sep = "\\yupielComma";
     }
-  result += "\\maudeRightBracket";
+  result += "\\yupielRightBracket";
   return result;
 }
 
@@ -62,23 +62,23 @@ Renaming::latexRenaming(const char* sep,
       for (const auto& c : classMap)
 	{
 	  result += sep;
-	  result += "\\maudeKeyword{class}\\maudeSpace";
+	  result += "\\yupielKeyword{class}\\yupielSpace";
 	  result += MixfixModule::latexSort(c.fromClass.code(), fromModule);
-	  result += "\\maudeSpace\\maudeKeyword{to}\\maudeSpace";
+	  result += "\\yupielSpace\\yupielKeyword{to}\\yupielSpace";
 	  result += MixfixModule::latexSort(c.toClass.code(), toModule);
 	  sep = sep2;
 	}
       for (const auto& a : attrMap)
 	{
 	  result += sep;
-	  result += "\\maudeKeyword{attr}\\maudeSpace";
+	  result += "\\yupielKeyword{attr}\\yupielSpace";
 	  result += Token::latexIdentifier(a.fromAttr.code());
 	  if (!(a.type.empty()))
 	    {
-	      result += "\\maudeHasSort";
+	      result += "\\yupielHasSort";
 	      result += latexRenamingType(a.type, fromModule);
 	    }
-	  result += "\\maudeSpace\\maudeKeyword{to}\\maudeSpace";
+	  result += "\\yupielSpace\\yupielKeyword{to}\\yupielSpace";
 	  result += Token::latexIdentifier(a.toAttr.code());
 	  sep = sep2;
 	}
@@ -91,9 +91,9 @@ Renaming::latexRenaming(const char* sep,
     {
       auto sm = sortMapIndex[i];
       result += sep;
-      result += "\\maudeKeyword{sort}\\maudeSpace";
+      result += "\\yupielKeyword{sort}\\yupielSpace";
       result += MixfixModule::latexSort(sm->first, fromModule);
-      result += "\\maudeSpace\\maudeKeyword{to}\\maudeSpace";
+      result += "\\yupielSpace\\yupielKeyword{to}\\yupielSpace";
       result += MixfixModule::latexSort(sm->second, toModule);
       sep = sep2;
     }
@@ -105,9 +105,9 @@ Renaming::latexRenaming(const char* sep,
     {
       auto om = opMapIndex[i];
       result += sep;
-      result += "\\maudeKeyword{";
+      result += "\\yupielKeyword{";
       result += (!showProcessed && om->second.mappingType == MappingType::MSG) ? "msg" : "op";
-      result += "}\\maudeSpace";
+      result += "}\\yupielSpace";
       int id = om->first;
       if (om->second.types.size() == 1)
 	result += MixfixModule::latexConstant(id, fromModule, fromOpProblems);  // could be parameterized
@@ -115,18 +115,18 @@ Renaming::latexRenaming(const char* sep,
 	result += MixfixModule::latexPrettyOpName(id, fromOpProblems);
       if (!om->second.types.empty())
 	{
-	  result += "\\maudeHasSort";
+	  result += "\\yupielHasSort";
 	  Index nrDomainTypes = om->second.types.size() - 1;
 	  for (Index i = 0; i < nrDomainTypes; ++i)
 	    {
 	      if (i != 0)
-		result += "\\maudeSpace";
+		result += "\\yupielSpace";
 	      result += latexRenamingType(om->second.types[i], fromModule);
 	    }
-	  result += "\\maudeFunction";
+	  result += "\\yupielFunction";
 	  result += latexRenamingType(om->second.types[nrDomainTypes], fromModule);
 	}
-      result += "\\maudeSpace\\maudeKeyword{to}\\maudeSpace";
+      result += "\\yupielSpace\\yupielKeyword{to}\\yupielSpace";
       int target = om->second.name;
      if (om->second.types.size() == 1)
        result += MixfixModule::latexConstant(target, toModule, toOpProblems);
@@ -141,84 +141,84 @@ Renaming::latexRenaming(const char* sep,
 	 om->second.latexMacro != NONE ||
 	 om->second.rpo != NONE)
        {
-	 sep = "\\maudeSpace\\maudeLeftBracket";
+	 sep = "\\yupielSpace\\yupielLeftBracket";
 	 if (om->second.prec >= MixfixModule::MIN_PREC)
 	   {
 	     result += sep;
-	     result += "\\maudeKeyword{prec}\\maudeSpace\\maudeNumber{";
+	     result += "\\yupielKeyword{prec}\\yupielSpace\\yupielNumber{";
 	     result += to_string(om->second.prec);
 	     result += "}";
-	     sep = "\\maudeSpace";
+	     sep = "\\yupielSpace";
 	   }
 	 const Vector<int>& gather = om->second.gather;
 	 if (!gather.empty())
 	   {
 	     result += sep;
-	     result += "\\maudeKeyword{gather}\\maudeSpace\\maudeLeftParen";
+	     result += "\\yupielKeyword{gather}\\yupielSpace\\yupielLeftParen";
 	     Index gatherLength = gather.size();
 	     for (Index i = 0; i < gatherLength; ++i)
 	       {
 		 if (i != 0)
-		   result += "\\maudeSpace";
+		   result += "\\yupielSpace";
 		 switch (gather[i])
 		   {
 		   case MixfixModule::GATHER_e:
-		     result += "\\maudeNormal{e}";
+		     result += "\\yupielNormal{e}";
 		     break;
 		   case MixfixModule::GATHER_E:
-		     result += "\\maudeNormal{E}";
+		     result += "\\yupielNormal{E}";
 		     break;
 		   case MixfixModule::GATHER_AMP:
-		     result += "\\maudeNormal{\\&}";
+		     result += "\\yupielNormal{\\&}";
 		     break;
 		   }
 	       }
-	     result += "\\maudeRightParen";
-	     sep = "\\maudeSpace";
+	     result += "\\yupielRightParen";
+	     sep = "\\yupielSpace";
 	   }
 	 const Vector<int>& format = om->second.format;
 	 if (!format.empty())
 	   {
 	     result += sep;
-	     result += "\\maudeKeyword{format}\\maudeSpace\\maudeLeftParen";
+	     result += "\\yupielKeyword{format}\\yupielSpace\\yupielLeftParen";
 	     Index formatLength = format.size();
 	     for (Index i = 0; i < formatLength; ++i)
 	       {
 		 if (i != 0)
-		   result += "\\maudeSpace";
-		 result += "\\maudeNormal{";
+		   result += "\\yupielSpace";
+		 result += "\\yupielNormal{";
 		 result += Token::name(format[i]);
 		 result += "}";
 	       }
-	     result += "\\maudeRightParen";
-	     sep = "\\maudeSpace";
+	     result += "\\yupielRightParen";
+	     sep = "\\yupielSpace";
 	   }
 	 if (om->second.latexMacro != NONE)
 	    {
 	      result += sep;
-	      result += "\\maudeKeyword{latex}\\maudeSpace\\maudeLeftParen\\maudeSymbolic{";
+	      result += "\\yupielKeyword{latex}\\yupielSpace\\yupielLeftParen\\yupielSymbolic{";
 	      result += Token::latexName(om->second.latexMacro);
-	      result += "}\\maudeRightParen";
-	      sep = "\\maudeSpace";
+	      result += "}\\yupielRightParen";
+	      sep = "\\yupielSpace";
 	    }
 	 if (om->second.rpo != NONE)
 	    {
 	      result += sep;
-	      result += "\\maudeKeyword{rpo}\\maudeSpace\\maudeNumber{";
+	      result += "\\yupielKeyword{rpo}\\yupielSpace\\yupielNumber{";
 	      result += to_string(om->second.rpo);
 	      result += "}";
-	      sep = "\\maudeSpace";
+	      sep = "\\yupielSpace";
 	    }
-	 result += "\\maudeRightBracket";
+	 result += "\\yupielRightBracket";
        }
      sep = sep2;
     }
   for (auto lm : labelMapIndex)
     {
       result += sep;
-      result += "\\maudeKeyword{label}\\maudeSpace\\maudeLabel{";
+      result += "\\yupielKeyword{label}\\yupielSpace\\yupielLabel{";
       result += Token::latexName(lm->first);
-      result += "}\\maudeSpace\\maudeKeyword{to}\\maudeSpace\\maudeLabel{";
+      result += "}\\yupielSpace\\yupielKeyword{to}\\yupielSpace\\yupielLabel{";
       result += Token::latexName(lm->second);
       result += "}";
       sep = sep2;
@@ -226,21 +226,21 @@ Renaming::latexRenaming(const char* sep,
   for (auto sm : stratMapIndex)
     {
       result += sep;
-      result += "\\maudeKeyword{strat}\\maudeSpace";
+      result += "\\yupielKeyword{strat}\\yupielSpace";
       result += Token::latexIdentifier(sm->first);
       if (!sm->second.types.empty())
 	{
-	  result += "\\maudeHasSort";
+	  result += "\\yupielHasSort";
 	  for (const IdSet& t : sm->second.types)
 	    {
 	      result += latexRenamingType(t, fromModule);
-	      result += "\\maudeSpace";
+	      result += "\\yupielSpace";
 	    }
 	}
       else
-	result += "\\maudeSpace";
+	result += "\\yupielSpace";
       Assert(sm->second.name != NONE && sm->second.expr == 0, "renamings with strat->expr mappings are not printable");
-      result += "\\maudeKeyword{to}\\maudeSpace";
+      result += "\\yupielKeyword{to}\\yupielSpace";
       result += Token::latexIdentifier(sm->second.name);
       sep = sep2;
     }

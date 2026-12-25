@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2014 SRI International, Menlo Park, CA 94025, USA.
 
@@ -49,7 +49,7 @@ public:
   virtual void push() = 0;
   virtual void pop() = 0;
   //
-  //	Make a Maude variable corresponding to a fresh SMT variable.
+  //	Make a Yupiel variable corresponding to a fresh SMT variable.
   //
   virtual VariableDagNode* makeFreshVariable(Term* baseVariable, const mpz_class& number) = 0;
 };

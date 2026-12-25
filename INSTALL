@@ -1,7 +1,7 @@
 Prerequisites
 =============
 
-Maude requires following the tools:
+Yupiel requires the following tools:
 
 GNU g++		https://gcc.gnu.org/
   or
@@ -21,11 +21,11 @@ GNU autoconf	https://www.gnu.org/software/autoconf/
   Package configuration macros - needed for Yices2 builds
 
 It is recommended that you use the latest versions of bison and
-flex since Maude is known to tickle bugs in certain older versions.
+flex since Yupiel is known to tickle bugs in certain older versions.
 You should use a C++ compiler that at least supports C++11.
 
 
-Maude requires the following packages:
+Yupiel requires the following packages:
 
 GNU libsigsegv	  https://www.gnu.org/software/libsigsegv/
   Page fault handling library
@@ -41,7 +41,7 @@ BuDDy		  https://github.com/utwente-fmt/buddy
 
 
 Optionally, one of the following packages is needed to enable
-Maude's experimental SMT features:
+Yupiel's experimental SMT features:
 
 Yices2		  https://github.com/SRI-CSL/yices2
   or
@@ -169,7 +169,7 @@ make check
 make install
 
 
-Building Maude
+Building Yupiel
 ==============
 
 First, hide or delete dynamic libraries that were made for 3rd party packages
@@ -179,7 +179,7 @@ cd $OPTLIB/lib
 mkdir Hidden
 mv *.so* Hidden
 
-In the root Maude directory, run
+In the root Yupiel directory, run
 
 autoreconf -i
 
@@ -201,12 +201,12 @@ GMP_LIBS="$OPTLIB/lib/libgmpxx.a $OPTLIB/lib/libgmp.a"
 make
 make check
 cd src/Main
-cp maude maude.linux64
-strip maude.linux64
+cp yupiel yupiel.linux64
+strip yupiel.linux64
 
 Check dependencies:
 
-ldd maude.linux64
+ldd yupiel.linux64
 
 
 ===============
@@ -338,7 +338,7 @@ make check
 make install
 
 
-Building Maude
+Building Yupiel
 ==============
 
 First, hide or delete dynamic libraries that were made for 3rd party packages
@@ -348,7 +348,7 @@ cd $HSLIB/lib
 mkdir Hidden
 mv *.dylib Hidden
 
-Then in the root Maude directory:
+Then in the root Yupiel directory:
 
 mkdir HighSierra
 cd HighSierra
@@ -365,10 +365,10 @@ GMP_LIBS="$HSLIB/lib/libgmpxx.a $HSLIB/lib/libgmp.a"
 make
 make check
 cd src/Main
-cp maude maude.darwin64
+cp yupiel yupiel.darwin64
 
 Note that stripping the binary on Macs seems to break libsigsegv for some reason.
 
 Check dependencies:
 
-otool -L maude.darwin64
+otool -L yupiel.darwin64

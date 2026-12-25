@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -437,7 +437,7 @@ ModuleCache::latexShowCreatedModules(ostream& s) const
   for (const auto& i : moduleMap)
     {
       ImportModule* m = i.second;
-      s << "\\par$\\maudeKeyword{" << MixfixModule::moduleTypeString(m->getModuleType()) << "}\\maudeSpace";
+      s << "\\par$\\yupielKeyword{" << MixfixModule::moduleTypeString(m->getModuleType()) << "}\\yupielSpace";
       s << m->latexModuleExpression(true) << "$\n";
     }
 }

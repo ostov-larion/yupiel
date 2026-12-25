@@ -1,7 +1,7 @@
 
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -102,7 +102,7 @@ string		("\""{stringContent}*"\"")
 normal		([^[:cntrl:] ()\[\]{},`_"]|{string})
 normalSeq	({normal}("`"{normal})*)
 special		("_"|("`"[()\[\]{},]))
-maudeId		(({special}|{normalSeq})+)
+yupielId		(({special}|{normalSeq})+)
 bracketPrefix	((("big"|"Big"|"bigg"|"Bigg")[lr]{0,1})|"left"|"right")
 bigBracket	(\\{bracketPrefix}[(){}])
 
@@ -275,7 +275,7 @@ general					return KW_GENERAL;
 					  lvalp->yyInt64 = stringToInt64(yytext, dummy, 10);
 					  return SIMPLE_NUMBER;
 					}
-{maudeId}|,				{
+{yupielId}|,				{
 					  IssueWarning(LineNumber(lineNumber) <<
 					    ": skipped unexpected token: " <<
 					    QUOTE(yytext));
@@ -304,11 +304,11 @@ filter					RETURN(KW_FILTER)
 delay					RETURN(KW_DELAY)
 [1-9][0-9]*				RETURN(NUMERIC_ID)
 [.{}]					RETURN(IDENTIFIER)
-{maudeId}"."				{
+{yupielId}"."				{
 					  SAVE_FIX_UP(ENDS_IN_DOT)
 					  BEGIN(SEEN_DOT);
 					}
-{maudeId}				RETURN_FIX_UP(IDENTIFIER)
+{yupielId}				RETURN_FIX_UP(IDENTIFIER)
 }
 
 <SEEN_DOT>{
@@ -387,8 +387,8 @@ endv					RETURN(KW_ENDV)
 "::"					RETURN(KW_COLON2)
 ":="					RETURN(KW_ASSIGN)
 [:()\[\]{}.,<=|+*@]			RETURN(*yytext)
-{maudeId}"."				RETURN_FIX_UP(ENDS_IN_DOT)
-{maudeId}				RETURN_FIX_UP(IDENTIFIER)
+{yupielId}"."				RETURN_FIX_UP(ENDS_IN_DOT)
+{yupielId}				RETURN_FIX_UP(IDENTIFIER)
 }
 
  /*
@@ -485,7 +485,7 @@ assoc|associative|comm|commutative|id:|identity:|idem|idempotent|iter|iterated|l
 					  else
 					    STORE
 					}
-{maudeId}"."				{
+{yupielId}"."				{
 					  if (parenCount == 0 &&
 					      lexerBubble.length() + 1 >= minLength  &&
 					      (terminationSet & (END_STATEMENT | END_COMMAND)))
@@ -496,7 +496,7 @@ assoc|associative|comm|commutative|id:|identity:|idem|idempotent|iter|iterated|l
 					  else
 					    STORE_FIX_UP
 					}
-{maudeId}				STORE_FIX_UP
+{yupielId}				STORE_FIX_UP
 <<EOF>>					{
 					  //
 					  //	An EOF in the middle of a bubble is always an error that drops us
@@ -533,13 +533,13 @@ pr|protecting|ex|extending|us|using|inc|including|gb|generated-by|sort|sorts|sub
 					  lexerBubble.append(savedToken);
 					  SAVE(*yytext);
 					}
-{maudeId}"."				{
+{yupielId}"."				{
 					  lexerBubble.append(savedToken);
 					  SAVE_FIX_UP(ENDS_IN_DOT)
 					}
-{maudeId}|[^ \n\r\f\t\v]		{
+{yupielId}|[^ \n\r\f\t\v]		{
 	     				  //
-					  //	We need {maudeId} here so that an identifier such
+					  //	We need {yupielId} here so that an identifier such
 					  //	as .foo doesn't get split by the first rule.
 					  //
 					  lexerBubble.append(savedToken);

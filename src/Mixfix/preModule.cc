@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2003 SRI International, Menlo Park, CA 94025, USA.
 
@@ -69,7 +69,7 @@
 #include "view.hh"
 #include "preModule.hh"
 #include "interpreter.hh"
-#include "maudemlBuffer.hh"
+#include "yupielmlBuffer.hh"
 
 #ifdef QUANTIFY_PROCESSING
 #include "quantify.h"

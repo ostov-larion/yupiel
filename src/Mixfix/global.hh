@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2003 SRI International, Menlo Park, CA 94025, USA.
 
@@ -35,8 +35,8 @@ extern string executableDirectory;
 
 extern bool alwaysAdviseFlag;
 
-#define PRELUDE_NAME	"prelude.maude"
-#define MAUDE_LIB	"MAUDE_LIB"
+#define PRELUDE_NAME	"prelude.ypl"
+#define YUPIEL_LIB	"YUPIEL_LIB"
 
 bool
 findPrelude(string& directory, string& fileName);

@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2023-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -83,7 +83,7 @@ MixfixModule::latexSuffix(ostream& s, DagNode* dagNode, bool needDisambig, const
       int sortIndex = dagNode->getSortIndex();
       if (sortIndex <= Sort::ERROR_SORT)
 	sortIndex = chooseDisambiguator(symbol);
-      s << "\\maudeRightParen\\maudeDisambigDot" << latexType(symbol->rangeComponent()->sort(sortIndex));
+      s << "\\yupielRightParen\\yupielDisambigDot" << latexType(symbol->rangeComponent()->sort(sortIndex));
     }
 }
 
@@ -138,9 +138,9 @@ MixfixModule::latexHandleIter(ostream& s,
   bool argumentRangeKnown;
   decideIteratedAmbiguity(rangeKnown, dagNode->symbol(), number, needToDisambiguate, argumentRangeKnown);
   if (needToDisambiguate)
-    s << "\\maudeLeftParen";
+    s << "\\yupielLeftParen";
 
-  string prefixName = "\\maudeIter{" + Token::latexIdentifier(dagNode->symbol()->id()) + "}{" + number.get_str() + "}";
+  string prefixName = "\\yupielIter{" + Token::latexIdentifier(dagNode->symbol()->id()) + "}{" + number.get_str() + "}";
   if (color != 0)
     s << color << prefixName << latexResetColor;
   else
@@ -151,9 +151,9 @@ MixfixModule::latexHandleIter(ostream& s,
       coloringInfo.reducedAbove = coloringInfo.reducedAbove ||
 	coloringInfo.reducedDirectlyAbove;
     }
-  s << "\\maudeLeftParen";
+  s << "\\yupielLeftParen";
   latexPrettyPrint(s, printSettings, coloringInfo, sd->getArgument(), PREFIX_GATHER, UNBOUNDED, 0, UNBOUNDED, 0, argumentRangeKnown);
-  s << "\\maudeRightParen";
+  s << "\\yupielRightParen";
   suffix(s, dagNode, needToDisambiguate, color);
   return true;
 }
@@ -219,7 +219,7 @@ MixfixModule::latexHandleFloat(ostream& s,
   bool needDisambig = printSettings.getPrintFlag(PrintSettings::PRINT_DISAMBIG_CONST) ||
     (!rangeKnown && (floatSymbols.size() > 1 || overloadedFloats.count(mfValue)));
   latexPrefix(s, needDisambig, color);
-  s << "\\maudeNumber{" << doubleToString(mfValue) << "}";
+  s << "\\yupielNumber{" << doubleToString(mfValue) << "}";
   latexSuffix(s, dagNode, needDisambig, color);
 }
 
@@ -277,7 +277,7 @@ MixfixModule::latexHandleVariable(ostream& s,
 	  return;
 	}
     }
-  s << "\\maudeVariableColon" << latexType(sort);
+  s << "\\yupielVariableColon" << latexType(sort);
   latexSuffix(s, dagNode, needDisambig, color);
 }
 
@@ -452,7 +452,7 @@ MixfixModule::latexPrettyPrint(ostream& s,
 	 ((iflags & LEFT_BARE) && (iflags & RIGHT_BARE) &&
 	  si.prec <= si.gather[0]));
       if (needParen)
-	s << "\\maudeLeftParen";
+	s << "\\yupielLeftParen";
       int nrTails = 1;
       int pos = 0;
       DagArgumentIterator a(*dagNode);
@@ -468,7 +468,7 @@ MixfixModule::latexPrettyPrint(ostream& s,
 	      ++nrTails;
 	      arg = 0;
 	      if (needAssocParen)
-		s << "\\maudeLeftParen";
+		s << "\\yupielLeftParen";
 	      pos = latexPrintTokens(s, si, 0, color, printSettings);
 	    }
 	  int lc = UNBOUNDED;
@@ -501,7 +501,7 @@ MixfixModule::latexPrettyPrint(ostream& s,
 	}
       latexPrintTails(s, si, pos, nrTails, needAssocParen, true, color, printSettings);
       if (needParen)
-	s << "\\maudeRightParen";
+	s << "\\yupielRightParen";
     }
   else
     {
@@ -518,11 +518,11 @@ MixfixModule::latexPrettyPrint(ostream& s,
       if (a.valid())
 	{
 	  if (printConceal)
-	    s << "\\maudeLeftParen\\maudeEllipsis\\maudeRightParen";
+	    s << "\\yupielLeftParen\\yupielEllipsis\\yupielRightParen";
 	  else
 	    {
 	      int nrTails = 1;
-	      s << "\\maudeLeftParen";
+	      s << "\\yupielLeftParen";
 	      for (int arg = 0;; arg++)
 		{
 		  DagNode* d = a.argument();
@@ -537,20 +537,20 @@ MixfixModule::latexPrettyPrint(ostream& s,
 		      	s << color << prefixName << latexResetColor;
 		      else
 			latexPrintPrefixName(s, prefixName.c_str(), si, printSettings);
-		      s << "\\maudeLeftParen";
+		      s << "\\yupielLeftParen";
 		    }
 		  latexPrettyPrint(s, printSettings, coloringInfo, d,
 				   PREFIX_GATHER, UNBOUNDED, 0, UNBOUNDED, 0,
 				   argRangeKnown);
 		  if (!moreArgs)
 		    break;
-		  s << "\\maudeComma";
+		  s << "\\yupielComma";
 		}
 	      while (nrTails-- > 0)
 		{
 		  if (UserLevelRewritingContext::interrupted())
 		    return;
-		  s << "\\maudeRightParen";
+		  s << "\\yupielRightParen";
 		}
 	    }
 	}

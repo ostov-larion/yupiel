@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/missedRenamingWithMultimapDecember2026.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/missedRenamingWithMultimapDecember2026.ypl -no-banner -no-advise \
   > missedRenamingWithMultimapDecember2026.out 2>&1
 
 diff $srcdir/missedRenamingWithMultimapDecember2026.expected missedRenamingWithMultimapDecember2026.out > /dev/null 2>&1

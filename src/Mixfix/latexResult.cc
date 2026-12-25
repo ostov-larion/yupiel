@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2023-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -24,44 +24,44 @@
 //      Code for printing results.
 //
 void
-MaudeLatexBuffer::generateDecisionTime(int64_t cpuTime, int64_t realTime)
+YupielLatexBuffer::generateDecisionTime(int64_t cpuTime, int64_t realTime)
 {
-  output << "\\par\\maudeResponse{Decision time:} \\maudeNumber{" << cpuTime / 1000 <<
-    "} \\maudeResponse{ms cpu} \\maudePunctuation{(}\\maudeNumber{" <<
-    realTime / 1000 << "} \\maudeResponse{ms real}\\maudePunctuation{)}";
+  output << "\\par\\yupielResponse{Decision time:} \\yupielNumber{" << cpuTime / 1000 <<
+    "} \\yupielResponse{ms cpu} \\yupielPunctuation{(}\\yupielNumber{" <<
+    realTime / 1000 << "} \\yupielResponse{ms real}\\yupielPunctuation{)}";
 }
 
 void
-MaudeLatexBuffer::generateNonResult(const string& message)
+YupielLatexBuffer::generateNonResult(const string& message)
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{" << message << "}\n";
+  output << "\\par\\yupielResponse{" << message << "}\n";
   needNewline = false;
 }
 
 void
-MaudeLatexBuffer::generateResult(const string& message, int64_t solutionNr)
+YupielLatexBuffer::generateResult(const string& message, int64_t solutionNr)
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{" << message << "}\\maudeSpace\\maudeNumber{" << solutionNr << "}\n";
+  output << "\\par\\yupielResponse{" << message << "}\\yupielSpace\\yupielNumber{" << solutionNr << "}\n";
   needNewline = true;
 }
 
 void
-MaudeLatexBuffer::generateMatchResult(MatchSearchState* state, int64_t matchNr)
+YupielLatexBuffer::generateMatchResult(MatchSearchState* state, int64_t matchNr)
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{Matcher}\\maudeSpace\\maudeNumber{" << matchNr << "}\n";
+  output << "\\par\\yupielResponse{Matcher}\\yupielSpace\\yupielNumber{" << matchNr << "}\n";
   needNewline = true;
   ExtensionInfo* extensionInfo = state->getExtensionInfo();
   if (extensionInfo != 0)
     {
-      output << "\\par\\maudeResponse{Matched portion =}\\maudeSpace";
+      output << "\\par\\yupielResponse{Matched portion =}\\yupielSpace";
       if (extensionInfo->matchedWhole())
-	output << "\\maudeMisc{(whole)}\n";
+	output << "\\yupielMisc{(whole)}\n";
       else
 	{
 	  output << "$";
@@ -72,7 +72,7 @@ MaudeLatexBuffer::generateMatchResult(MatchSearchState* state, int64_t matchNr)
 }
 
 void
-MaudeLatexBuffer::generateStats(RewritingContext& context,
+YupielLatexBuffer::generateStats(RewritingContext& context,
 				int64_t cpuTime,
 				int64_t realTime,
 				bool showTiming,
@@ -85,37 +85,37 @@ MaudeLatexBuffer::generateStats(RewritingContext& context,
   Int64 nrRewrites = context.getTotalCount();
   output << "\\par";
   if (nrStates != NONE)
-    output << "\\maudeResponse{states:} \\maudeNumber{" << nrStates << "}\\maudeSpace\\maudeSpace";
-  output << "\\maudeResponse{rewrites:} \\maudeNumber{" << nrRewrites << "}\n";
+    output << "\\yupielResponse{states:} \\yupielNumber{" << nrStates << "}\\yupielSpace\\yupielSpace";
+  output << "\\yupielResponse{rewrites:} \\yupielNumber{" << nrRewrites << "}\n";
   //
   //	Timing.
   //
   if (showTiming)
     {
-      output << " \\maudeResponse{in} \\maudeNumber{" << cpuTime / 1000 <<
-	"} \\maudeResponse{ms cpu} \\maudePunctuation{(}\\maudeNumber{" <<
-	realTime / 1000 << "} \\maudeResponse{ms real}\\maudePunctuation{)} \\maudePunctuation{(}\\maudeNumber{";
+      output << " \\yupielResponse{in} \\yupielNumber{" << cpuTime / 1000 <<
+	"} \\yupielResponse{ms cpu} \\yupielPunctuation{(}\\yupielNumber{" <<
+	realTime / 1000 << "} \\yupielResponse{ms real}\\yupielPunctuation{)} \\yupielPunctuation{(}\\yupielNumber{";
       if (cpuTime > 0)
 	output << (1000000 * nrRewrites) / cpuTime;
       else
 	output << "\\textasciitilde";
-      output << "} \\maudeResponse{rewrites/second}\\maudePunctuation{)}\n";
+      output << "} \\yupielResponse{rewrites/second}\\yupielPunctuation{)}\n";
     }
   //
   //	Break down of rewrites.
   //
   if (showBreakdown)
     {
-      output << "\\par\\maudeResponse{mb applications:} \\maudeNumber{" << context.getMbCount() << "}\n" <<
-	"\\hspace{0.5em}\\maudeResponse{equational rewrites:} \\maudeNumber{" << context.getEqCount() << "}\n" <<
-	"\\hspace{0.5em}\\maudeResponse{rule rewrites:} \\maudeNumber{" << context.getRlCount() << "}\n" <<
-	"\\hspace{0.5em}\\maudeResponse{variant narrowing steps:} \\maudeNumber{" << context.getVariantNarrowingCount() << "}\n" <<
-	"\\hspace{0.5em}\\maudeResponse{narrowing steps:} \\maudeNumber{" << context.getNarrowingCount() << "}\n";
+      output << "\\par\\yupielResponse{mb applications:} \\yupielNumber{" << context.getMbCount() << "}\n" <<
+	"\\hspace{0.5em}\\yupielResponse{equational rewrites:} \\yupielNumber{" << context.getEqCount() << "}\n" <<
+	"\\hspace{0.5em}\\yupielResponse{rule rewrites:} \\yupielNumber{" << context.getRlCount() << "}\n" <<
+	"\\hspace{0.5em}\\yupielResponse{variant narrowing steps:} \\yupielNumber{" << context.getVariantNarrowingCount() << "}\n" <<
+	"\\hspace{0.5em}\\yupielResponse{narrowing steps:} \\yupielNumber{" << context.getNarrowingCount() << "}\n";
     }
 }
 
 void
-MaudeLatexBuffer::generateNonResult(RewritingContext& context,
+YupielLatexBuffer::generateNonResult(RewritingContext& context,
 				    const string& message,
 				    int64_t cpuTime,
 				    int64_t realTime,
@@ -125,14 +125,14 @@ MaudeLatexBuffer::generateNonResult(RewritingContext& context,
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{" << message << "}\n";
+  output << "\\par\\yupielResponse{" << message << "}\n";
   if (showStats)
     generateStats(context, cpuTime, realTime, showTiming, showBreakdown);
   needNewline = false;
 }
 
 void
-MaudeLatexBuffer::generateResult(RewritingContext& context,
+YupielLatexBuffer::generateResult(RewritingContext& context,
 				 DagNode* result,
 				 int64_t cpuTime,
 				 int64_t realTime,
@@ -142,35 +142,35 @@ MaudeLatexBuffer::generateResult(RewritingContext& context,
 {
   if (showStats)
     generateStats(context, cpuTime, realTime, showTiming, showBreakdown);
-  output << "\\par\\maudeResponse{result}\n";
+  output << "\\par\\yupielResponse{result}\n";
   generateType(result->getSort());
-  output << "\\maudePunctuation{:}$\\maudeSpace\n";
+  output << "\\yupielPunctuation{:}$\\yupielSpace\n";
   MixfixModule::latexPrintDagNode(output, result);
   output << "$\n";
 }
 
 void
-MaudeLatexBuffer::generateResult(Term* result)
+YupielLatexBuffer::generateResult(Term* result)
 {
   output << "\\par";
   generateType(result->getSort());
-  output << "\\maudePunctuation{:}$\\maudeSpace\n";
+  output << "\\yupielPunctuation{:}$\\yupielSpace\n";
   MixfixModule::latexPrettyPrint(output, result);
   output << "$\n";
 }
 
 void
-MaudeLatexBuffer::generateResult(const string& message, DagNode* result)
+YupielLatexBuffer::generateResult(const string& message, DagNode* result)
 {
-  output << "\\par\\maudeResponse{" << message << "}\n";
+  output << "\\par\\yupielResponse{" << message << "}\n";
   generateType(result->getSort());
-  output << "\\maudePunctuation{:}$\\maudeSpace\n";
+  output << "\\yupielPunctuation{:}$\\yupielSpace\n";
   MixfixModule::latexPrintDagNode(output, result);
   output << "$\n";
 }
 
 void
-MaudeLatexBuffer::generateBubbleResult(const Vector<int>& bubble)
+YupielLatexBuffer::generateBubbleResult(const Vector<int>& bubble)
 {
   if (!bubble.empty())
     {
@@ -181,7 +181,7 @@ MaudeLatexBuffer::generateBubbleResult(const Vector<int>& bubble)
 }
 
 void
-MaudeLatexBuffer::generateSearchNonResult(RewriteSequenceSearch* state,
+YupielLatexBuffer::generateSearchNonResult(RewriteSequenceSearch* state,
 					  const string& message,
 					  int64_t cpuTime,
 					  int64_t realTime,
@@ -191,14 +191,14 @@ MaudeLatexBuffer::generateSearchNonResult(RewriteSequenceSearch* state,
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{" << message << "}\n";
+  output << "\\par\\yupielResponse{" << message << "}\n";
   if (showStats)
     generateStats(*(state->getContext()), cpuTime, realTime, showTiming, showBreakdown, state->getNrStates());
   needNewline = false;
 }
 
 void
-MaudeLatexBuffer::generateSmtResult(SMT_RewriteSequenceSearch* state,
+YupielLatexBuffer::generateSmtResult(SMT_RewriteSequenceSearch* state,
 				    int64_t solutionNr,
 				    int64_t cpuTime,
 				    int64_t realTime,
@@ -212,19 +212,19 @@ MaudeLatexBuffer::generateSmtResult(SMT_RewriteSequenceSearch* state,
   int stateNr = state->getCurrentStateNumber();
   DagNode* d = state->getState(stateNr);
 
-  output << "\\par\\maudeResponse{state:}\n";
+  output << "\\par\\yupielResponse{state:}\n";
   MixfixModule::latexPrintDagNode(output, d);
 
   generateSubstitution(*(state->getSubstitution()),
 		       *state,
 		       state->getSMT_VarIndices());
 
-  output << "\\par\\maudeResponse{where}\n";
+  output << "\\par\\yupielResponse{where}\n";
   MixfixModule::latexPrintDagNode(output, state->getFinalConstraint());
 }
 
 void
-MaudeLatexBuffer::generateSearchResult(RewriteSequenceSearch* state,
+YupielLatexBuffer::generateSearchResult(RewriteSequenceSearch* state,
 				       int64_t solutionNr,
 				       int64_t cpuTime,
 				       int64_t realTime,
@@ -234,16 +234,16 @@ MaudeLatexBuffer::generateSearchResult(RewriteSequenceSearch* state,
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{Solution}\\maudeSpace\\maudeNumber{" << solutionNr <<
-    "}\\maudeSpace\\maudePunctuation{(}\\maudeResponse{state}\\maudeSpace\\maudeNumber{" <<
-    state->getStateNr() << "}\\maudePunctuation{)}\n";
+  output << "\\par\\yupielResponse{Solution}\\yupielSpace\\yupielNumber{" << solutionNr <<
+    "}\\yupielSpace\\yupielPunctuation{(}\\yupielResponse{state}\\yupielSpace\\yupielNumber{" <<
+    state->getStateNr() << "}\\yupielPunctuation{)}\n";
   if (showStats)
     generateStats(*(state->getContext()), cpuTime, realTime, showTiming, showBreakdown, state->getNrStates());
   needNewline = true;
 }
 
 void
-MaudeLatexBuffer::generateSearchNonResult(StrategySequenceSearch* state,
+YupielLatexBuffer::generateSearchNonResult(StrategySequenceSearch* state,
 					  const string& message,
 					  int64_t cpuTime,
 					  int64_t realTime,
@@ -253,14 +253,14 @@ MaudeLatexBuffer::generateSearchNonResult(StrategySequenceSearch* state,
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{" << message << "}\n";
+  output << "\\par\\yupielResponse{" << message << "}\n";
   if (showStats)
     generateStats(*(state->getContext()), cpuTime, realTime, showTiming, showBreakdown, state->getNrStates());
   needNewline = false;
 }
 
 void
-MaudeLatexBuffer::generateSearchResult(StrategySequenceSearch* state,
+YupielLatexBuffer::generateSearchResult(StrategySequenceSearch* state,
 				       int64_t solutionNr,
 				       int64_t cpuTime,
 				       int64_t realTime,
@@ -270,16 +270,16 @@ MaudeLatexBuffer::generateSearchResult(StrategySequenceSearch* state,
 {
   if (needNewline)
     output << "\\newline";
-  output << "\\par\\maudeResponse{Solution}\\maudeSpace\\maudeNumber{" << solutionNr <<
-    "}\\maudeSpace\\maudePunctuation{(}\\maudeResponse{state}\\maudeSpace\\maudeNumber{" <<
-    state->getStateNr() << "}\\maudePunctuation{)}\n";
+  output << "\\par\\yupielResponse{Solution}\\yupielSpace\\yupielNumber{" << solutionNr <<
+    "}\\yupielSpace\\yupielPunctuation{(}\\yupielResponse{state}\\yupielSpace\\yupielNumber{" <<
+    state->getStateNr() << "}\\yupielPunctuation{)}\n";
   if (showStats)
     generateStats(*(state->getContext()), cpuTime, realTime, showTiming, showBreakdown, state->getNrStates());
   needNewline = true;
 }
 
 void
-MaudeLatexBuffer::generateSearchPath(const RewriteSequenceSearch* graph,
+YupielLatexBuffer::generateSearchPath(const RewriteSequenceSearch* graph,
 				     const Vector<int>& steps,
 				     int stateNr,
 				     bool showCommand,
@@ -295,9 +295,9 @@ MaudeLatexBuffer::generateSearchPath(const RewriteSequenceSearch* graph,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{" << command << "}\\maudeSpace\\maudeNumber{" << stateNr << "}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{" << command << "}\\yupielSpace\\yupielNumber{" << stateNr << "}\\yupielEndCommand\\newline\n";
   //
   //	Print latex version of path.
   //
@@ -310,31 +310,31 @@ MaudeLatexBuffer::generateSearchPath(const RewriteSequenceSearch* graph,
 	  Rule* rule = graph->getStateRule(sn);
 	  if (showRule)
 	    {
-	      output << "\\par$\\maudePathLeft";
+	      output << "\\par$\\yupielPathLeft";
 	      m->latexPrintRule(output, nullptr, rule);
-	      output << "\\maudePathRight$\n";
+	      output << "\\yupielPathRight$\n";
 	    }
 	  else
 	    {
 	      int label = rule->getLabel().id();
 	      if (label != NONE)
-		output <<"\\par$\\maudePathWithLabel{\\maudeLabel{" << Token::latexName(label) << "}}$\n";
+		output <<"\\par$\\yupielPathWithLabel{\\yupielLabel{" << Token::latexName(label) << "}}$\n";
 	      else
-		output <<"\\par$\\maudePathWithoutLabel$\n";
+		output <<"\\par$\\yupielPathWithoutLabel$\n";
 	    }
 	}
       DagNode* d = graph->getStateDag(sn);
-      output << "\\par\\maudeResponse{state}\\maudeSpace\\maudeNumber{" << sn << "}\\maudePunctuation{,}\\maudeSpace";
+      output << "\\par\\yupielResponse{state}\\yupielSpace\\yupielNumber{" << sn << "}\\yupielPunctuation{,}\\yupielSpace";
       generateType(d->getSort());
-      output << "\\maudePunctuation{:}$\\maudeSpace\n";
+      output << "\\yupielPunctuation{:}$\\yupielSpace\n";
       MixfixModule::latexPrintDagNode(output, d);
       output << "$\n";
     }
-  output <<"\\end{maudeResultParagraph}\n%\n%  End of show path\n%\n";    
+  output <<"\\end{yupielResultParagraph}\n%\n%  End of show path\n%\n";    
 }
 
 void
-MaudeLatexBuffer::generateStateSet(bool showCommand,
+YupielLatexBuffer::generateStateSet(bool showCommand,
 				   const char* command,
 				   const Vector<DagNode*>& firstPart,
 				   bool highlight,
@@ -350,9 +350,9 @@ MaudeLatexBuffer::generateStateSet(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{" << command << "}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{" << command << "}\\yupielEndCommand\\newline\n";
   //
   //	Print state set.
   //
@@ -365,13 +365,13 @@ MaudeLatexBuffer::generateStateSet(bool showCommand,
       MixfixModule::latexPrintDagNode(output, d);
       if (highlight)
 	output << "\\color{black}";
-      sep = "\\maudeSpace\\maudeDisjunction$\n";
+      sep = "\\yupielSpace\\yupielDisjunction$\n";
     }
   for (DagNode* d : secondPart)
     {
       output << sep << "\\par$";
       MixfixModule::latexPrintDagNode(output, d);
-      sep = "\\maudeSpace\\maudeDisjunction$\n";
+      sep = "\\yupielSpace\\yupielDisjunction$\n";
     }
   if (*sep == '\0')
     {
@@ -380,11 +380,11 @@ MaudeLatexBuffer::generateStateSet(bool showCommand,
     }
   else
     output << "$";
-  output << "\n\\end{maudeResultParagraph}\n%\n%  End of " << command << "\n%\n";   
+  output << "\n\\end{yupielResultParagraph}\n%\n%  End of " << command << "\n%\n";   
 }
 
 void
-MaudeLatexBuffer::generateStrategySearchPath(const StrategySequenceSearch* graph,
+YupielLatexBuffer::generateStrategySearchPath(const StrategySequenceSearch* graph,
 				             const Vector<int>& steps,
 				             int stateNr,
 				             bool showCommand,
@@ -400,9 +400,9 @@ MaudeLatexBuffer::generateStrategySearchPath(const StrategySequenceSearch* graph
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{" << command << "}\\maudeSpace\\maudeNumber{" << stateNr << "}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{" << command << "}\\yupielSpace\\yupielNumber{" << stateNr << "}\\yupielEndCommand\\newline\n";
   //
   //	Print latex version of path.
   //
@@ -415,7 +415,7 @@ MaudeLatexBuffer::generateStrategySearchPath(const StrategySequenceSearch* graph
 	  const StrategyTransitionGraph::Transition& trans = graph->getStateTransition(sn);
 	  if (showRule)
 	    {
-	      output << "\\par$\\maudePathLeft";
+	      output << "\\par$\\yupielPathLeft";
 	      switch (trans.getType())
 		{
 		  case StrategyTransitionGraph::RULE_APPLICATION:
@@ -427,30 +427,30 @@ MaudeLatexBuffer::generateStrategySearchPath(const StrategySequenceSearch* graph
 		  default:
 		    CantHappen("bad transition type for search");
 		}
-	      output << "\\maudePathRight$\n";
+	      output << "\\yupielPathRight$\n";
 	    }
 	  else
 	    {
 	      int label = trans.getType() == StrategyTransitionGraph::RULE_APPLICATION
 	                ? trans.getRule()->getLabel().id() : trans.getStrategy()->id();
 	      if (label != NONE)
-	      output <<"\\par$\\maudePathWithLabel{\\maudeLabel{" << Token::latexName(label) << "}}$\n";
+	      output <<"\\par$\\yupielPathWithLabel{\\yupielLabel{" << Token::latexName(label) << "}}$\n";
 	      else
-	      output <<"\\par$\\maudePathWithoutLabel$\n";
+	      output <<"\\par$\\yupielPathWithoutLabel$\n";
 	    }
 	  }
       DagNode* d = graph->getStateDag(sn);
-      output << "\\par\\maudeResponse{state}\\maudeSpace\\maudeNumber{" << sn << "}\\maudePunctuation{,}\\maudeSpace";
+      output << "\\par\\yupielResponse{state}\\yupielSpace\\yupielNumber{" << sn << "}\\yupielPunctuation{,}\\yupielSpace";
       generateType(d->getSort());
-      output << "\\maudePunctuation{:}$\\maudeSpace\n";
+      output << "\\yupielPunctuation{:}$\\yupielSpace\n";
       MixfixModule::latexPrintDagNode(output, d);
       output << "$\n";
     }
-  output <<"\\end{maudeResultParagraph}\n%\n%  End of show path\n%\n";
+  output <<"\\end{yupielResultParagraph}\n%\n%  End of show path\n%\n";
 }
 
 void
-MaudeLatexBuffer::generateNarrowingSearchPath(const NarrowingSequenceSearch3* state,
+YupielLatexBuffer::generateNarrowingSearchPath(const NarrowingSequenceSearch3* state,
 					      const Vector<int>& steps,
 					      int stateNr,
 					      bool showCommand,
@@ -466,9 +466,9 @@ MaudeLatexBuffer::generateNarrowingSearchPath(const NarrowingSequenceSearch3* st
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{" << command << "}\\maudeSpace\\maudeNumber{" << stateNr << "}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{" << command << "}\\yupielSpace\\yupielNumber{" << stateNr << "}\\yupielEndCommand\\newline\n";
   //
   //	Print latex version of path.
   //
@@ -498,9 +498,9 @@ MaudeLatexBuffer::generateNarrowingSearchPath(const NarrowingSequenceSearch3* st
 	{
 	  if (showRule)
 	    {
-	      output << "\\par$\\maudePathLeft";
+	      output << "\\par$\\yupielPathLeft";
 	      safeCastNonNull<VisibleModule*>(rule->getModule())->latexPrintRule(output, nullptr, rule);
-	      output << "\\maudePathRight$\n";
+	      output << "\\yupielPathRight$\n";
 	      generateHeading("variant unifier:");
 	      generateCompoundSubstitution(*unifier, *rule, *unifierVariableInfo, rule->getModule());
 	    }
@@ -508,24 +508,24 @@ MaudeLatexBuffer::generateNarrowingSearchPath(const NarrowingSequenceSearch3* st
 	    {
 	      int label = rule->getLabel().id();
 	      if (label != NONE)
-		output <<"\\par$\\maudePathWithLabel{\\maudeLabel{" << Token::latexName(label) << "}}$\n";
+		output <<"\\par$\\yupielPathWithLabel{\\yupielLabel{" << Token::latexName(label) << "}}$\n";
 	      else
-		output <<"\\par$\\maudePathWithoutLabel$\n";
+		output <<"\\par$\\yupielPathWithoutLabel$\n";
 	    }
 	}
-      output << "\\par\\maudeResponse{state}\\maudeSpace\\maudeNumber{" << index << "}\\maudePunctuation{,}\\maudeSpace";
+      output << "\\par\\yupielResponse{state}\\yupielSpace\\yupielNumber{" << index << "}\\yupielPunctuation{,}\\yupielSpace";
       generateType(newDag->getSort());
-      output << "\\maudePunctuation{:}$\\maudeSpace\n";
+      output << "\\yupielPunctuation{:}$\\yupielSpace\n";
       MixfixModule::latexPrintDagNode(output, newDag);
       output << "$\n";
       generateHeading("accumulated substitution:");
       generateSubstitution(*accumulatedSubstitution, state->getInitialVariableInfo());
     }
-  output << "\\end{maudeResultParagraph}\n%\n%  End of show path\n%\n";    
+  output << "\\end{yupielResultParagraph}\n%\n%  End of show path\n%\n";    
 }
 
 void
-MaudeLatexBuffer::generateSearchPathLabels(const RewriteSequenceSearch* graph,
+YupielLatexBuffer::generateSearchPathLabels(const RewriteSequenceSearch* graph,
 					   const Vector<int>& steps,
 					   int stateNr,
 					   bool showCommand)
@@ -539,31 +539,31 @@ MaudeLatexBuffer::generateSearchPathLabels(const RewriteSequenceSearch* graph,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{show path labels}\\maudeSpace\\maudeNumber{" << stateNr << "}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{show path labels}\\yupielSpace\\yupielNumber{" << stateNr << "}\\yupielEndCommand\\newline\n";
   //
   //	Print latex version of labels.
   //
   Index nrStates = steps.size();
   if (nrStates < 2)
-    output << "\\par\\maudeResponse{Empty path.}\n";
+    output << "\\par\\yupielResponse{Empty path.}\n";
   else
     {
       for (Index i = nrStates - 2; i >= 0; --i)  // skip the initial state
 	{
 	  const int label = graph->getStateRule(steps[i])->getLabel().id();
 	  if (label == NONE)
-	    output << "\\par\\maudeMisc{(unlabeled rule)}\n";
+	    output << "\\par\\yupielMisc{(unlabeled rule)}\n";
 	  else
-	    output << "\\par\\maudeLabel{" << Token::latexName(label) << "}\n";
+	    output << "\\par\\yupielLabel{" << Token::latexName(label) << "}\n";
 	}
     }
-  output <<"\\end{maudeResultParagraph}\n%\n%  End of show path labels\n%\n";    
+  output <<"\\end{yupielResultParagraph}\n%\n%  End of show path labels\n%\n";    
 }
 
 void
-MaudeLatexBuffer::generateStrategySearchPathLabels(const StrategySequenceSearch* graph,
+YupielLatexBuffer::generateStrategySearchPathLabels(const StrategySequenceSearch* graph,
 						   const Vector<int>& steps,
 						   int stateNr,
 						   bool showCommand)
@@ -577,15 +577,15 @@ MaudeLatexBuffer::generateStrategySearchPathLabels(const StrategySequenceSearch*
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{show path labels}\\maudeSpace\\maudeNumber{" << stateNr << "}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{show path labels}\\yupielSpace\\yupielNumber{" << stateNr << "}\\yupielEndCommand\\newline\n";
   //
   //	Print latex version of labels.
   //
   Index nrStates = steps.size();
   if (nrStates < 2)
-    output << "\\par\\maudeResponse{Empty path.}\n";
+    output << "\\par\\yupielResponse{Empty path.}\n";
   else
     {
       for (Index i = nrStates - 2; i >= 0; --i)  // skip the initial state
@@ -595,16 +595,16 @@ MaudeLatexBuffer::generateStrategySearchPathLabels(const StrategySequenceSearch*
 	  const int label = trans.getType() == StrategyTransitionGraph::RULE_APPLICATION
 	                  ? trans.getRule()->getLabel().id() : trans.getStrategy()->id();
 	  if (label == NONE)
-	    output << "\\par\\maudeMisc{(unlabeled rule)}\n";
+	    output << "\\par\\yupielMisc{(unlabeled rule)}\n";
 	  else
-	    output << "\\par\\maudeLabel{" << Token::latexName(label) << "}\n";
+	    output << "\\par\\yupielLabel{" << Token::latexName(label) << "}\n";
 	}
     }
-  output <<"\\end{maudeResultParagraph}\n%\n%  End of show path labels\n%\n";
+  output <<"\\end{yupielResultParagraph}\n%\n%  End of show path labels\n%\n";
 }
 
 void
-MaudeLatexBuffer::generateSearchGraph(const RewriteSequenceSearch* graph, bool showCommand)
+YupielLatexBuffer::generateSearchGraph(const RewriteSequenceSearch* graph, bool showCommand)
 {
   //
   //	Print comment.
@@ -615,9 +615,9 @@ MaudeLatexBuffer::generateSearchGraph(const RewriteSequenceSearch* graph, bool s
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{show graph}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{show graph}\\yupielEndCommand\\newline\n";
   //
   //	Print latex version of graph.
   //
@@ -628,31 +628,31 @@ MaudeLatexBuffer::generateSearchGraph(const RewriteSequenceSearch* graph, bool s
       if (i != 0)
 	output << "\\newline\n";
       DagNode* d = graph->getStateDag(i);
-      output << "\\par\\maudeResponse{state}\\maudeSpace\\maudeNumber{" << i << "}\\maudePunctuation{,}\\maudeSpace";
+      output << "\\par\\yupielResponse{state}\\yupielSpace\\yupielNumber{" << i << "}\\yupielPunctuation{,}\\yupielSpace";
 	generateType(d->getSort());
-      output << "\\maudePunctuation{:}$\\maudeSpace\n";
+      output << "\\yupielPunctuation{:}$\\yupielSpace\n";
       MixfixModule::latexPrintDagNode(output, d);
       output << "$\n";
       
       int arcNr = 0;
       for (auto& j : graph->getStateFwdArcs(i))
 	{
-	  output << "\\par$\\maudeResponse{arc}\\maudeSpace\\maudeNumber{" << arcNr <<
-	    "}\\maudeArcArrow\\maudeResponse{state}\\maudeSpace\\maudeNumber{" << j.first << "}$\n";
+	  output << "\\par$\\yupielResponse{arc}\\yupielSpace\\yupielNumber{" << arcNr <<
+	    "}\\yupielArcArrow\\yupielResponse{state}\\yupielSpace\\yupielNumber{" << j.first << "}$\n";
 	  for (Rule* k : j.second)
 	    {
-	      output << "$\\maudeSpace\\maudeLeftParen";
+	      output << "$\\yupielSpace\\yupielLeftParen";
 	      m->latexPrintRule(output, nullptr, k);
-	      output << "\\maudeRightParen$\n";
+	      output << "\\yupielRightParen$\n";
 	    }
 	  ++arcNr;
 	}
     }
-  output <<"\\end{maudeResultParagraph}\n%\n%  End of show graph\n%\n";    
+  output <<"\\end{yupielResultParagraph}\n%\n%  End of show graph\n%\n";    
 }
 
 void
-MaudeLatexBuffer::generateStrategySearchGraph(const StrategySequenceSearch* graph, bool showCommand)
+YupielLatexBuffer::generateStrategySearchGraph(const StrategySequenceSearch* graph, bool showCommand)
 {
   // Almost identical to generateSearchGraph, they could be merged
 
@@ -665,9 +665,9 @@ MaudeLatexBuffer::generateStrategySearchGraph(const StrategySequenceSearch* grap
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\par\\maudeKeyword{show graph}\\maudeEndCommand\\newline\n";
+    output << "\\par\\yupielKeyword{show graph}\\yupielEndCommand\\newline\n";
   //
   //	Print latex version of graph.
   //
@@ -680,15 +680,15 @@ MaudeLatexBuffer::generateStrategySearchGraph(const StrategySequenceSearch* grap
       if (i != 0)
 	output << "\\newline\n";
       DagNode* d = graph->getStateDag(i);
-      output << "\\par\\maudeResponse{state}\\maudeSpace\\maudeNumber{" << i << "}\\maudePunctuation{,}\\maudeSpace";
+      output << "\\par\\yupielResponse{state}\\yupielSpace\\yupielNumber{" << i << "}\\yupielPunctuation{,}\\yupielSpace";
 	generateType(d->getSort());
-      output << "\\maudePunctuation{:}$\\maudeSpace\n";
+      output << "\\yupielPunctuation{:}$\\yupielSpace\n";
       MixfixModule::latexPrintDagNode(output, d);
       output << "$\n";
       StrategyExpression* continuation = graph->getStrategyContinuation(i);
       if (continuation != nullptr)
 	{
-	  output << "\\par\\maudeResponse{next strategy}\\maudePunctuation{:}\\maudeSpace ";
+	  output << "\\par\\yupielResponse{next strategy}\\yupielPunctuation{:}\\yupielSpace ";
 	  m->latexPrintStrategy(output, continuation);
 	  output << '\n';
 	}
@@ -700,11 +700,11 @@ MaudeLatexBuffer::generateStrategySearchGraph(const StrategySequenceSearch* grap
 	  if (!graph->validState(nextState))
 	    continue;
 
-	  output << "\\par$\\maudeResponse{arc}\\maudeSpace\\maudeNumber{" << arcNr <<
-	    "}\\maudeArcArrow\\maudeResponse{state}\\maudeSpace\\maudeNumber{" << nextState << "}$\n";
+	  output << "\\par$\\yupielResponse{arc}\\yupielSpace\\yupielNumber{" << arcNr <<
+	    "}\\yupielArcArrow\\yupielResponse{state}\\yupielSpace\\yupielNumber{" << nextState << "}$\n";
 	  for (const auto &tr : arc.second)
 	    {
-	      output << "$\\maudeSpace\\maudeLeftParen";
+	      output << "$\\yupielSpace\\yupielLeftParen";
 	      switch (tr.getType())
 		{
 		  case StrategyTransitionGraph::RULE_APPLICATION:
@@ -716,10 +716,10 @@ MaudeLatexBuffer::generateStrategySearchGraph(const StrategySequenceSearch* grap
 		  default:
 		    break;
 		}
-	      output << "\\maudeRightParen$\n";
+	      output << "\\yupielRightParen$\n";
 	    }
 	  ++arcNr;
 	}
     }
-  output <<"\\end{maudeResultParagraph}\n%\n%  End of show graph\n%\n";
+  output <<"\\end{yupielResultParagraph}\n%\n%  End of show graph\n%\n";
 }

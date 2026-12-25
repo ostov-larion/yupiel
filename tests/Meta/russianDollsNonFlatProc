@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/russianDollsNonFlatProc.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/russianDollsNonFlatProc.ypl -no-banner -no-advise \
   > russianDollsNonFlatProc.out 2>&1
 
 diff $srcdir/russianDollsNonFlatProc.expected russianDollsNonFlatProc.out > /dev/null 2>&1

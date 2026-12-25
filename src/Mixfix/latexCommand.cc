@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2023-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -21,24 +21,24 @@
 */
 
 void
-MaudeLatexBuffer::generateModifiers(Module* module, int64_t  number, int64_t  number2)
+YupielLatexBuffer::generateModifiers(Module* module, int64_t  number, int64_t  number2)
 {
   if (number != NONE || number2 != NONE)
     {
-      output << "\\maudePunctuation{[}";
+      output << "\\yupielPunctuation{[}";
       if (number != NONE)
-	output << "\\maudeNumber{" << number << "}";
+	output << "\\yupielNumber{" << number << "}";
       if (number2 != NONE)
-	output << "\\maudePunctuation{,}\\maudeSpace\\maudeNumber{" << number2 << "}";
-      output << "\\maudePunctuation{]}\\maudeSpace";
+	output << "\\yupielPunctuation{,}\\yupielSpace\\yupielNumber{" << number2 << "}";
+      output << "\\yupielPunctuation{]}\\yupielSpace";
     }
-  output << "\\maudeKeyword{in}\\maudeSpace\\maudeModule{" << Token::latexName(module->id()) <<
-    "}\\maudeSpace\\maudePunctuation{:}\\maudeSpace\n";
+  output << "\\yupielKeyword{in}\\yupielSpace\\yupielModule{" << Token::latexName(module->id()) <<
+    "}\\yupielSpace\\yupielPunctuation{:}\\yupielSpace\n";
 }
 
 
 void
-MaudeLatexBuffer::generateGetVariants(bool showCommand,
+YupielLatexBuffer::generateGetVariants(bool showCommand,
 				      bool irredundant,
 				      DagNode* dag,
 				      Vector<Term*> constraint,
@@ -73,32 +73,32 @@ MaudeLatexBuffer::generateGetVariants(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "$\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModifiers(module, limit);
       MixfixModule::latexPrintDagNode(output, dag);
       if (!constraint.empty())
 	{
-	  output << "\n\\maudeSpace\\maudeKeyword{such that}\\maudeSpace";
+	  output << "\n\\yupielSpace\\yupielKeyword{such that}\\yupielSpace";
 	  const char* sep = "";
 	  for (Term* t : constraint)
 	    {
 	      output << sep;
-	      sep = "\\maudePunctuation{,}";
+	      sep = "\\yupielPunctuation{,}";
 	      MixfixModule::latexPrettyPrint(output, t);
 	    }
-	  output << "\\maudeSpace\\maudeKeyword{irreducible}";
+	  output << "\\yupielSpace\\yupielKeyword{irreducible}";
 	}
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;
-  pendingCloseStack.push("\\end{maudeResultParagraph}\n%\n%  End of " + command + "\n%\n");
+  pendingCloseStack.push("\\end{yupielResultParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateVariantMatch(bool showCommand,
+YupielLatexBuffer::generateVariantMatch(bool showCommand,
 				       Vector<Term*> lhs,
 				       Vector<Term*> rhs,
 				       Vector<Term*> constraint,
@@ -138,39 +138,39 @@ MaudeLatexBuffer::generateVariantMatch(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "$\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModifiers(module, limit);
       for (Index i = 0; i < nrPairs; ++i)
 	{
 	  MixfixModule::latexPrettyPrint(output, lhs[i]);
-	  output << "\\maudeMatch";
+	  output << "\\yupielMatch";
 	  MixfixModule::latexPrettyPrint(output, rhs[i]);
 	  if (i < nrPairs - 1)
-	    output << "\\maudeConjunction\n";
+	    output << "\\yupielConjunction\n";
 	}
       if (!constraint.empty())
 	{
-	  output << "\n\\maudeSpace\\maudeKeyword{such that}";
-	  const char* sep = "\\maudeSpace";
+	  output << "\n\\yupielSpace\\yupielKeyword{such that}";
+	  const char* sep = "\\yupielSpace";
 	  for (Term* t : constraint)
 	    {
 	      output << sep;
-	      sep = "\\maudePunctuation{,}";
+	      sep = "\\yupielPunctuation{,}";
 	      MixfixModule::latexPrettyPrint(output, t);
 	    }
-	  output << "\\maudeSpace\\maudeKeyword{irreducible}";
+	  output << "\\yupielSpace\\yupielKeyword{irreducible}";
 	}
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;
-  pendingCloseStack.push("\\end{maudeResultParagraph}\n%\n%  End of " + command + "\n%\n");
+  pendingCloseStack.push("\\end{yupielResultParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateVariantUnify(bool showCommand,
+YupielLatexBuffer::generateVariantUnify(bool showCommand,
 				       bool filtered,
 				       Vector<Term*> lhs,
 				       Vector<Term*> rhs,
@@ -213,39 +213,39 @@ MaudeLatexBuffer::generateVariantUnify(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "$\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModifiers(module, limit);
       for (Index i = 0; i < nrPairs; ++i)
 	{
 	  MixfixModule::latexPrettyPrint(output, lhs[i]);
-	  output << "\\maudeUnify";
+	  output << "\\yupielUnify";
 	  MixfixModule::latexPrettyPrint(output, rhs[i]);
 	  if (i < nrPairs - 1)
-	    output << "\\maudeConjunction\n";
+	    output << "\\yupielConjunction\n";
 	}
       if (!constraint.empty())
 	{
-	  output << "\n\\maudeSpace\\maudeKeyword{such that}";
-	  const char* sep = "\\maudeSpace";
+	  output << "\n\\yupielSpace\\yupielKeyword{such that}";
+	  const char* sep = "\\yupielSpace";
 	  for (Term* t : constraint)
 	    {
 	      output << sep;
-	      sep = "\\maudePunctuation{,}";
+	      sep = "\\yupielPunctuation{,}";
 	      MixfixModule::latexPrettyPrint(output, t);
 	    }
-	  output << "\\maudeSpace\\maudeKeyword{irreducible}";
+	  output << "\\yupielSpace\\yupielKeyword{irreducible}";
 	}
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;
-  pendingCloseStack.push("\\end{maudeResultParagraph}\n%\n%  End of " + command + "\n%\n");
+  pendingCloseStack.push("\\end{yupielResultParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateUnify(bool showCommand,
+YupielLatexBuffer::generateUnify(bool showCommand,
 				bool irredundant,
 			        Vector<Term*> lhs,
 				Vector<Term*> rhs,
@@ -271,27 +271,27 @@ MaudeLatexBuffer::generateUnify(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "$\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModifiers(module, limit);
       for (Index i = 0; i < nrPairs; ++i)
 	{
 	  MixfixModule::latexPrettyPrint(output, lhs[i]);
-	  output << "\\maudeUnify";
+	  output << "\\yupielUnify";
 	  MixfixModule::latexPrettyPrint(output, rhs[i]);
 	  if (i < nrPairs - 1)
-	    output << "\\maudeConjunction";
+	    output << "\\yupielConjunction";
 	}
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;
-  pendingCloseStack.push(string("\\end{maudeResultParagraph}\n%\n%  End of ") + command + "\n%\n");
+  pendingCloseStack.push(string("\\end{yupielResultParagraph}\n%\n%  End of ") + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateMatch(bool showCommand,
+YupielLatexBuffer::generateMatch(bool showCommand,
 				bool withExtension,
 			        Term* pattern,
 				DagNode* subject,
@@ -318,27 +318,27 @@ MaudeLatexBuffer::generateMatch(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "$\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModifiers(module, limit);
       MixfixModule::latexPrettyPrint(output, pattern);
-      output << "\\maudeMatch";
+      output << "\\yupielMatch";
       MixfixModule::latexPrintDagNode(output, subject);
       if (!condition.empty())
 	{
-	  output << "\\maudeSpace\\maudeKeyword{such that}\\maudeSpace";
+	  output << "\\yupielSpace\\yupielKeyword{such that}\\yupielSpace";
 	  VisibleModule::latexPrintCondition(output, condition);
 	}
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;
-  pendingCloseStack.push(string("\\end{maudeResultParagraph}\n%\n%  End of ") + command + "\n%\n");
+  pendingCloseStack.push(string("\\end{yupielResultParagraph}\n%\n%  End of ") + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateSearch(bool showCommand,
+YupielLatexBuffer::generateSearch(bool showCommand,
 				 Interpreter::SearchKind searchKind,
 				 const Vector<DagNode*>& subjects,
 				 int searchType,
@@ -357,7 +357,7 @@ MaudeLatexBuffer::generateSearch(bool showCommand,
   //
   static const char* searchKindName[] = { "search", "narrow", "xg-narrow", "smt-search", "vu-narrow", "fvu-narrow"};
   static const char* searchTypeSymbol[] = { "=>1", "=>+", "=>*", "=>!", "=>#" };
-  static const char* searchTypeLatex[] = { "\\maudeOneStep", "\\maudeAtLeastOneStep", "\\maudeAnySteps", "\\maudeToNormalForm", "\\maudeToBranch"};
+  static const char* searchTypeLatex[] = { "\\yupielOneStep", "\\yupielAtLeastOneStep", "\\yupielAnySteps", "\\yupielToNormalForm", "\\yupielToBranch"};
 
   Module* module = subjects[0]->symbol()->getModule();
   //
@@ -430,40 +430,40 @@ MaudeLatexBuffer::generateSearch(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
       output << "$";
       if (debug)
-	output << "\\maudeKeyword{debug}\\maudeSpace";
+	output << "\\yupielKeyword{debug}\\yupielSpace";
       if (variantFlags & (NarrowingSequenceSearch3::FOLD | NarrowingSequenceSearch3::VFOLD | NarrowingSequenceSearch3::KEEP_PATHS))
 	{
-	  const char* sep = "\\maudePunctuation{,}\\maudeSpace";
+	  const char* sep = "\\yupielPunctuation{,}\\yupielSpace";
 	  if (variantFlags & NarrowingSequenceSearch3::FOLD)
-	    output << "\\maudeLeftBrace\\maudeKeyword{fold}";
+	    output << "\\yupielLeftBrace\\yupielKeyword{fold}";
 	  else if (variantFlags & NarrowingSequenceSearch3::VFOLD)
-	    output << "\\maudeLeftBrace\\maudeKeyword{vfold}";
+	    output << "\\yupielLeftBrace\\yupielKeyword{vfold}";
 	  else
-	    sep = "\\maudeLeftBrace";
+	    sep = "\\yupielLeftBrace";
 	  if (variantFlags & NarrowingSequenceSearch3::KEEP_PATHS)
-	    output << sep << "\\maudeKeyword{path}";
-	  output << "\\maudeRightBrace\\maudeSpace";
+	    output << sep << "\\yupielKeyword{path}";
+	  output << "\\yupielRightBrace\\yupielSpace";
 	}
 
-      output << "\\maudeKeyword{" << searchKindName[searchKind] << "}\\maudeSpace";
+      output << "\\yupielKeyword{" << searchKindName[searchKind] << "}\\yupielSpace";
 
       if (variantFlags & (VariantSearch::IRREDUNDANT_MODE | VariantUnificationProblem::FILTER_VARIANT_UNIFIERS))
 	{
-	  output << "\\maudeLeftBrace";
+	  output << "\\yupielLeftBrace";
 	  const char* sep = "";
 	  if (variantFlags & VariantSearch::IRREDUNDANT_MODE)
 	    {
-	      output << "\\maudeKeyword{delay}";
-	      sep = "\\maudePunctuation{,}\\maudeSpace";
+	      output << "\\yupielKeyword{delay}";
+	      sep = "\\yupielPunctuation{,}\\yupielSpace";
 	    }
 	  if (variantFlags & VariantUnificationProblem::FILTER_VARIANT_UNIFIERS)
-	    output << sep << "\\maudeKeyword{filter}";
-	  output << "\\maudeRightBrace\\maudeSpace";
+	    output << sep << "\\yupielKeyword{filter}";
+	  output << "\\yupielRightBrace\\yupielSpace";
 	}
       generateModifiers(module, limit, depth);
       {
@@ -472,7 +472,7 @@ MaudeLatexBuffer::generateSearch(bool showCommand,
 	  {
 	    output << sep;
 	    MixfixModule::latexPrintDagNode(output, d);
-	    sep = "\\maudeDisjunction";
+	    sep = "\\yupielDisjunction";
 	  }
       }
       output << searchTypeLatex[searchType];
@@ -480,33 +480,33 @@ MaudeLatexBuffer::generateSearch(bool showCommand,
 
       if (!condition.empty())
 	{
-	  output << "\\maudeSpace\\maudeKeyword{such that}\\maudeSpace";
+	  output << "\\yupielSpace\\yupielKeyword{such that}\\yupielSpace";
 	  VisibleModule::latexPrintCondition(output, condition);
 	}
       if (strategy != nullptr)
         {
-	  output << "\\maudeSpace\\maudeKeyword{using}\\maudeSpace";
+	  output << "\\yupielSpace\\yupielKeyword{using}\\yupielSpace";
           safeCastNonNull<const VisibleModule*>(module)->latexPrintStrategy(output, strategy);
 	  if (!opaques.empty())
 	    {
-	      output << "\\maudeSpace\\maudeKeyword{such that}\\maudeSpace";
+	      output << "\\yupielSpace\\yupielKeyword{such that}\\yupielSpace";
 	      const char* sep = "";
 	      for (int id : opaques)
 		{
-		  output << sep << "\\maudeIdentifier{" << Token::name(id) << "}";
-		  sep = "\\maudePunctuation{,}\\maudeSpace";
+		  output << sep << "\\yupielIdentifier{" << Token::name(id) << "}";
+		  sep = "\\yupielPunctuation{,}\\yupielSpace";
 		}
-	      output << "\\maudeSpace\\maudeKeyword{opaque}";
+	      output << "\\yupielSpace\\yupielKeyword{opaque}";
 	    }
 	}
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;
-  pendingCloseStack.push(string("\\end{maudeResultParagraph}\n%\n%  End of ") + searchKindName[searchKind] + "\n%\n");
+  pendingCloseStack.push(string("\\end{yupielResultParagraph}\n%\n%  End of ") + searchKindName[searchKind] + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateLoopTokens(bool showCommand, const Vector<Token>& tokens)
+YupielLatexBuffer::generateLoopTokens(bool showCommand, const Vector<Token>& tokens)
 {
   //
   //	Print comment.
@@ -518,18 +518,18 @@ MaudeLatexBuffer::generateLoopTokens(bool showCommand, const Vector<Token>& toke
   //
   //	Print latex version.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{\\maudeLeftParen}" <<
+      output << "$\\yupielKeyword{\\yupielLeftParen}" <<
 	MixfixModule::latexTokenVector(tokens, 0, nrTokens - 1) <<
-	"\\maudeKeyword{\\maudeRightParen}$\n";
+	"\\yupielKeyword{\\yupielRightParen}$\n";
     }
-  pendingCloseStack.push("\\end{maudeResultParagraph}\n%\n%  End of loop execution\n%\n");
+  pendingCloseStack.push("\\end{yupielResultParagraph}\n%\n%  End of loop execution\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateCommand(bool showCommand, const string& command, Term* subject)
+YupielLatexBuffer::generateCommand(bool showCommand, const string& command, Term* subject)
 {
   Module* module = subject->symbol()->getModule();
   //
@@ -543,20 +543,20 @@ MaudeLatexBuffer::generateCommand(bool showCommand, const string& command, Term*
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "$\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModifiers(module);
       MixfixModule::latexPrettyPrint(output, subject);
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;  // for results that need a newline after the command
-  pendingCloseStack.push("\\end{maudeResultParagraph}\n%\n%  End of " + command + "\n%\n");
+  pendingCloseStack.push("\\end{yupielResultParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateCommand(bool showCommand,
+YupielLatexBuffer::generateCommand(bool showCommand,
 				  const string& command,
 				  DagNode* subject,
 				  Int64 number,
@@ -580,76 +580,76 @@ MaudeLatexBuffer::generateCommand(bool showCommand,
   //
   //	Print latex version of command.
   //
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
     {
-      output << "$\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "$\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModifiers(module, number, number2);
       MixfixModule::latexPrintDagNode(output, subject);
       if (strategy != nullptr)
 	{
-	  output << "\\maudeSpace\\maudeKeyword{using}\\maudeSpace";
+	  output << "\\yupielSpace\\yupielKeyword{using}\\yupielSpace";
 	  safeCastNonNull<const VisibleModule*>(subject->symbol()->getModule())->latexPrintStrategy(output, strategy);
 	}
-      output << "$\\maudeEndCommand\n";
+      output << "$\\yupielEndCommand\n";
     }
   needNewline = showCommand;  // for results that need a newline after the command
-  pendingCloseStack.push("\\end{maudeResultParagraph}\n%\n%  End of " + command + "\n%\n");
+  pendingCloseStack.push("\\end{yupielResultParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateContinue(bool showCommand, Int64 limit, bool debug)
+YupielLatexBuffer::generateContinue(bool showCommand, Int64 limit, bool debug)
 {
   string command = debug ? "debug continue" : "continue";
   startComment();
   output << command << " " << limit;
   endComment();
-  output << "\\begin{maudeResultParagraph}\n";
+  output << "\\begin{yupielResultParagraph}\n";
   if (showCommand)
-    output << "\\maudeKeyword{" << command << "} \\maudeNumber{" << limit << "}\\maudeEndCommand\n";
+    output << "\\yupielKeyword{" << command << "} \\yupielNumber{" << limit << "}\\yupielEndCommand\n";
   //
   //	We might be continuing a command that separates solutions by a blank line.
   //
   needNewline = showCommand;
-  pendingCloseStack.push("\\end{maudeResultParagraph}\n%\n%  End of " + command + "\n%\n");
+  pendingCloseStack.push("\\end{yupielResultParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateShow(bool showCommand, const string& command, NamedEntity* module)
+YupielLatexBuffer::generateShow(bool showCommand, const string& command, NamedEntity* module)
 {
   startComment();
   output << command << " " << module;
   endComment();
-  output << "\\begin{maudeShowParagraph}";
+  output << "\\begin{yupielShowParagraph}";
   if (showCommand)
     {
-      output << "\\maudeKeyword{" << command << "}\\maudeSpace";
+      output << "\\yupielKeyword{" << command << "}\\yupielSpace";
       generateModuleName(module);
-      output << "\\maudeEndCommand\\maudeShowSpace\n";
+      output << "\\yupielEndCommand\\yupielShowSpace\n";
     }
-  pendingCloseStack.push("\\end{maudeShowParagraph}\n%\n%  End of " + command + "\n%\n");
+  pendingCloseStack.push("\\end{yupielShowParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateShow(bool showCommand, const string& command, View* view)
+YupielLatexBuffer::generateShow(bool showCommand, const string& command, View* view)
 {
   startComment();
   output << command << " " << view;
   endComment();
-  output << "\\begin{maudeShowParagraph}";
+  output << "\\begin{yupielShowParagraph}";
   if (showCommand)
-    output << "\\maudeKeyword{" << command << "}\\maudeSpace\\maudeView{" << view << "}\\maudeEndCommand\\maudeShowSpace\n";
-  pendingCloseStack.push("\\end{maudeShowParagraph}\n%\n%  End of " + command + "\n%\n");
+    output << "\\yupielKeyword{" << command << "}\\yupielSpace\\yupielView{" << view << "}\\yupielEndCommand\\yupielShowSpace\n";
+  pendingCloseStack.push("\\end{yupielShowParagraph}\n%\n%  End of " + command + "\n%\n");
 }
 
 void
-MaudeLatexBuffer::generateShow(bool showCommand, const string& command)
+YupielLatexBuffer::generateShow(bool showCommand, const string& command)
 {
   startComment();
   output << command;
   endComment();
-  output << "\\begin{maudeShowParagraph}";
+  output << "\\begin{yupielShowParagraph}";
   if (showCommand)
-    output << "\\maudeKeyword{" << command << "}\\maudeEndCommand\\maudeShowSpace\n";
-  pendingCloseStack.push("\\end{maudeShowParagraph}\n%\n%  End of " + command + "\n%\n");
+    output << "\\yupielKeyword{" << command << "}\\yupielEndCommand\\yupielShowSpace\n";
+  pendingCloseStack.push("\\end{yupielShowParagraph}\n%\n%  End of " + command + "\n%\n");
 }

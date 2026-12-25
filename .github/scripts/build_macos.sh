@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Build script for Maude (macOS)
+# Build script for Yupiel (macOS)
 
 BUDDY_URL="https://github.com/utwente-fmt/buddy/releases/download/v2.4/buddy-2.4.tar.gz"
 YICES_VERSION="2.8.0"
@@ -79,10 +79,10 @@ make_yices
 
 # Change version for development versions
 if ! is_release; then
-	sed -i '' -e "s/AC_INIT(\[Maude\],\[[^]]*\]/AC_INIT([Maude],[git-$(git rev-parse --short=6 HEAD)]/" configure.ac
+	sed -i '' -e "s/AC_INIT(\[Yupiel\],\[[^]]*\]/AC_INIT([Yupiel],[git-$(git rev-parse --short=6 HEAD)]/" configure.ac
 fi
 
-# Build Maude
+# Build Yupiel
 autoreconf -i
 mkdir macos
 cd macos
@@ -100,7 +100,7 @@ cd macos
 make -j2
 
 # Generate the release package
-zip -Xj9 "Maude-$(zip_version)-macos-$RELEASE_SUFFIX.zip" src/Main/maude ../src/Main/*.maude ../src/Main/*.sty
+zip -Xj9 "Yupiel-$(zip_version)-macos-$RELEASE_SUFFIX.zip" src/Main/yupiel ../src/Main/*.ypl ../src/Main/*.sty
 
 # Run the tests
 make check

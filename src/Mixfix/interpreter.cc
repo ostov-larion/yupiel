@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -67,7 +67,7 @@
 //	front end class definitions
 #include "timer.hh"
 #include "cacheableRewritingContext.hh"
-#include "maudemlBuffer.hh"
+#include "yupielmlBuffer.hh"
 #include "syntacticPreModule.hh"
 #include "syntacticView.hh"
 #include "visibleModule.hh"
@@ -76,7 +76,7 @@
 #include "viewExpression.hh"
 #include "moduleExpression.hh"
 #include "interpreter.hh"
-#include "maudeLatexBuffer.hh"
+#include "yupielLatexBuffer.hh"
 
 //	our stuff
 #include "execute.cc"
@@ -123,11 +123,11 @@ Interpreter::quit()
 {
   ostream* latexStream = latexBuffer ? &(latexBuffer->getStream()) : nullptr;
   if (latexStream)
-    *latexStream << "%\n%  quit\n%\n\\begin{maudeResultParagraph}\n";
+    *latexStream << "%\n%  quit\n%\n\\begin{yupielResultParagraph}\n";
   MemoryCell::maybeShowResources(cout, latexStream);
   cout << "Bye.\n";
   if (latexStream)
-    *latexStream << "\\par\\maudeResponse{Bye.}\n\\end{maudeResultParagraph}\n%\n%  End of quit\n%\n";
+    *latexStream << "\\par\\yupielResponse{Bye.}\n\\end{yupielResultParagraph}\n%\n%  End of quit\n%\n";
   endXmlLog();
   endLatexLog();
 }
@@ -178,7 +178,7 @@ Interpreter::beginXmlLog(const char* fileName)
   delete xmlBuffer;
   delete xmlLog;
   xmlLog = new ofstream(fileName);
-  xmlBuffer = new MaudemlBuffer(*xmlLog);
+  xmlBuffer = new YupielmlBuffer(*xmlLog);
 }
 
 void
@@ -194,7 +194,7 @@ void
 Interpreter::beginLatexLog(const char* fileName)
 {
   delete latexBuffer;
-  latexBuffer = new MaudeLatexBuffer(fileName);
+  latexBuffer = new YupielLatexBuffer(fileName);
 }
 
 void

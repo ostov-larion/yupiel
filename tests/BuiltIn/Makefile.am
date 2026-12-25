@@ -6,13 +6,13 @@ TESTS = \
 	counters \
 	stringOps
 
-MAUDE_FILES = \
-	nat.maude \
-	int.maude \
-	rat.maude \
-	string.maude \
-	counters.maude \
-	stringOps.maude
+YUPIEL_FILES = \
+	nat.ypl \
+	int.ypl \
+	rat.ypl \
+	string.ypl \
+	counters.ypl \
+	stringOps.ypl
 
 RESULT_FILES = \
 	nat.expected \
@@ -22,4 +22,4 @@ RESULT_FILES = \
 	counters.expected \
 	stringOps.expected
 
-EXTRA_DIST = $(TESTS) $(MAUDE_FILES) $(RESULT_FILES)
+EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

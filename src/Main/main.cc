@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -299,7 +299,7 @@ void
 printHelp(const char* name)
 {
   cout <<
-    "Maude interpreter\n"
+    "Yupiel interpreter\n"
     "Usage: " << name << " [options] [files]\n"
     "Options:\n"
     "  --help\t\tDisplay this information\n"
@@ -358,7 +358,7 @@ findExecutableDirectory(string& directory, string& executable)
 bool
 findPrelude(string& directory, string& fileName)
 {
-  if (directoryManager.searchPath(MAUDE_LIB, directory, fileName, R_OK))
+  if (directoryManager.searchPath(YUPIEL_LIB, directory, fileName, R_OK))
     return true;
   if (!(executableDirectory.empty()) &&
       directoryManager.checkAccess(executableDirectory, fileName, R_OK))

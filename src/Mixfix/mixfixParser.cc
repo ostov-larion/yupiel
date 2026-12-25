@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -272,7 +272,7 @@ int
 MixfixParser::classicParse(int root, int& firstBad, int nrTokens)
 {
   //
-  //	Parse using classic (Maude version <= 3.5.1) conventions.
+  //	Parse using classic (Yupiel version <= 3.5.1) conventions.
   //	Return value is:
   //	  -1 : bad token at position firstBad
   //	  0  : tokens good, but parse fails at position firstBad

@@ -1,10 +1,10 @@
 #!/bin/sh
 
-MAUDE_LIB=$srcdir/../../src/Main
-export MAUDE_LIB
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
 
-../../src/Main/maude \
-  < $srcdir/metaProcSort.maude -no-banner -no-advise \
+../../src/Main/yupiel \
+  < $srcdir/metaProcSort.ypl -no-banner -no-advise \
   > metaProcSort.out 2>&1
 
 diff $srcdir/metaProcSort.expected metaProcSort.out > /dev/null 2>&1

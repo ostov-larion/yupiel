@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2023-2024 SRI International, Menlo Park, CA 94025, USA.
 
@@ -42,7 +42,7 @@ MixfixModule::latexNumber(const mpz_class& number)
   //
   const int BIG_NUM_CUTOFF = 30;
   string str = number.get_str();
-  string result = (str.length() >= BIG_NUM_CUTOFF) ? "\\maudeBigNumber{" : "\\maudeNumber{";
+  string result = (str.length() >= BIG_NUM_CUTOFF) ? "\\yupielBigNumber{" : "\\yupielNumber{";
   result += str;
   result += "}";
   return result;
@@ -52,7 +52,7 @@ string
 MixfixModule::latexString(const string& str)
 {
   const int BIG_STRING_CUTOFF = 30;
-  string result = (str.length() >= BIG_STRING_CUTOFF) ? "\\maudeBigString{" : "\\maudeString{";
+  string result = (str.length() >= BIG_STRING_CUTOFF) ? "\\yupielBigString{" : "\\yupielString{";
   result += Token::latexName(str);
   result += "}";
   return result;
@@ -63,8 +63,8 @@ MixfixModule::latexQid(int idCode)
 {
   const int BIG_QID_CUTOFF = 29;
   const char* str = Token::name(idCode);
-  string result = (strlen(str) >= BIG_QID_CUTOFF) ? "\\maudeBigQid{" : "\\maudeQid{";
-  result += "\\maudeSingleQuote ";
+  string result = (strlen(str) >= BIG_QID_CUTOFF) ? "\\yupielBigQid{" : "\\yupielQid{";
+  result += "\\yupielSingleQuote ";
   result += Token::latexName(str);
   result += "}";
   return result;
@@ -75,7 +75,7 @@ MixfixModule::latexRaw(int idCode)
 {
   const int BIG_RAW_CUTOFF = 30;
   const char* str = Token::name(idCode);
-  string result = (strlen(str) >= BIG_RAW_CUTOFF) ? "\\maudeBigRaw{" : "\\maudeRaw{";
+  string result = (strlen(str) >= BIG_RAW_CUTOFF) ? "\\yupielBigRaw{" : "\\yupielRaw{";
   result += Token::latexName(str);
   result += "}";
   return result;
@@ -100,18 +100,18 @@ MixfixModule::latexStructuredName(const Vector<int>& codes, const Module* m)
     {
       int code = codes[i];
       if (code == leftBrace)
-	result += "\\maudeLeftBrace";
+	result += "\\yupielLeftBrace";
       else if (code == rightBrace)
-	result += "\\maudeRightBrace";
+	result += "\\yupielRightBrace";
       else if (code == comma)
-	result += "\\maudeComma";
+	result += "\\yupielComma";
       else
 	{
 	  //
 	  //	An identifier. Need to decide if it is a view or a parameter.
 	  //
 	  result += (safeCastNonNull<const ImportModule*>(m)->findParameterIndex(code) == NONE) ?
-	    "\\maudeView{" : "\\maudeParameter{";
+	    "\\yupielView{" : "\\yupielParameter{";
 	  result += Token::latexName(code);
 	  result += "}";
 	}
@@ -130,13 +130,13 @@ MixfixModule::latexSort(int code, const Module* module)
 	  //	We don't have a module to determine what is a parameter and what is
 	  //	is a view so do the naive thing.
 	  //
-	  return "\\maudeSort{" + Token::latexName(Token::sortName(code)) +  "}";
+	  return "\\yupielSort{" + Token::latexName(Token::sortName(code)) +  "}";
 	}
       Vector<int> codes;
       Token::splitParameterizedSort(code, codes);
-      return "\\maudeSort{" + Token::latexName(codes[0]) + "}" + latexStructuredName(codes, module);
+      return "\\yupielSort{" + Token::latexName(codes[0]) + "}" + latexStructuredName(codes, module);
     }
-  return "\\maudeSort{" + Token::latexName(code) +  "}";
+  return "\\yupielSort{" + Token::latexName(code) +  "}";
 }
 
 string
@@ -148,9 +148,9 @@ MixfixModule::latexSort(const Sort* sort)
     {
       Vector<int> codes;
       Token::splitParameterizedSort(code, codes);
-      return "\\maudeSort{" + Token::latexName(codes[0]) + "}" + latexStructuredName(codes, sort->getModule());
+      return "\\yupielSort{" + Token::latexName(codes[0]) + "}" + latexStructuredName(codes, sort->getModule());
     }
-  return "\\maudeSort{" + Token::latexName(code) +  "}";
+  return "\\yupielSort{" + Token::latexName(code) +  "}";
 }
 
 string
@@ -160,15 +160,15 @@ MixfixModule::latexType(const Sort* sort)
   ConnectedComponent* c = sort->component();
   if (c != 0 && sort->index() == Sort::KIND)
     {
-      string kind("\\maudeLeftBracket");
+      string kind("\\yupielLeftBracket");
       kind += latexType(c->sort(1));
       int nrMax = c->nrMaximalSorts();
       for (int i = 2; i <= nrMax; i++)
 	{
-	  kind += "\\maudeComma";
+	  kind += "\\yupielComma";
 	  kind += latexSort(c->sort(i));
 	}
-      return kind + "\\maudeRightBracket";
+      return kind + "\\yupielRightBracket";
     }
   return latexSort(sort);
 }
@@ -184,7 +184,7 @@ MixfixModule::latexConstant(int code, const Module* module, int situations)
 	  //	We don't have a module to determine what is a parameter and what is
 	  //	is a view so do the naive thing.
 	  //
-	  return "\\maudeSymbolic{" + Token::latexName(Token::sortName(code)) +  "}";
+	  return "\\yupielSymbolic{" + Token::latexName(Token::sortName(code)) +  "}";
 	}
       return safeCastNonNull<const MixfixModule*>(module)->latexStructuredConstant(code);
     }
@@ -216,14 +216,14 @@ MixfixModule::latexPrettyOpName(int code, int situations)
       //
       if (situations & Token::BARE_COLON)
 	return Token::latexIdentifier(code);
-      string nameToUse = pair.first.empty() ? Token::latexIdentifier(code) : ("\\maudeSymbolic{" + Token::latexName(pair.first) + "}");
-      return "\\maudeLeftParen" + nameToUse + "\\maudeRightParen";
+      string nameToUse = pair.first.empty() ? Token::latexIdentifier(code) : ("\\yupielSymbolic{" + Token::latexName(pair.first) + "}");
+      return "\\yupielLeftParen" + nameToUse + "\\yupielRightParen";
     }
   //
   //	If we didn't prettify the name, use Token::latexIdentifier() on the original name; otherwise print the
-  //	the prettified name using \maudeSymbolic.
+  //	the prettified name using \yupielSymbolic.
   //
-  return pair.first.empty() ? Token::latexIdentifier(code) : ("\\maudeSymbolic{" + Token::latexName(pair.first)  + "}");
+  return pair.first.empty() ? Token::latexIdentifier(code) : ("\\yupielSymbolic{" + Token::latexName(pair.first)  + "}");
 }
 
 void
@@ -246,18 +246,18 @@ MixfixModule::latexPrintStructuredConstant(ostream& s, Symbol* symbol, const cha
 	    s << color;
 	  int token = si.mixfixSyntax[i];
 	  if (token == leftBrace)
-	    s <<  "\\maudeLeftBrace";
+	    s <<  "\\yupielLeftBrace";
 	  else if (token == rightBrace)
-	    s <<  "\\maudeRightBrace";
+	    s <<  "\\yupielRightBrace";
 	  else if (token == comma)
-	    s <<  "\\maudeComma";
+	    s <<  "\\yupielComma";
 	  else
 	    {
 	      if (i == 0)
 		s << Token::latexIdentifier(token);
 	      else
 		{
-		  s << ((safeCastNonNull<const ImportModule*>(this)->findParameterIndex(token) == NONE) ? "\\maudeView{" : "\\maudeParameter{");
+		  s << ((safeCastNonNull<const ImportModule*>(this)->findParameterIndex(token) == NONE) ? "\\yupielView{" : "\\yupielParameter{");
 		  s << Token::latexName(token) << "}";
 		}
 	    }
@@ -296,23 +296,23 @@ MixfixModule::latexFancySpace(ostream& s, int spaceToken, const PrintSettings& p
 	case 'n':
 	  {
 	    //
-	    //	\maudeNewline drops out of inline math mode to start a new paragraph and then restarts
+	    //	\yupielNewline drops out of inline math mode to start a new paragraph and then restarts
 	    //	inline math mode, forgetting about any color change, so we need to remember and restore
 	    //	the current color.
 	    //
-	    s << "\\maudeNewline" << restoreColor;
+	    s << "\\yupielNewline" << restoreColor;
 	    space = true;
 	    break;
 	  }
 	case 't':
 	  {
-	    s << "\\maudeIdent";  // no good way to do a tab without a tabbing environment - do a thick space
+	    s << "\\yupielIdent";  // no good way to do a tab without a tabbing environment - do a thick space
 	    space = true;
 	    break;
 	  }
 	case 's':
 	  {
-	    s << "\\maudeHardSpace";  // so it works at the start of a line
+	    s << "\\yupielHardSpace";  // so it works at the start of a line
 	    space = true;
 	    break;
 	  }
@@ -321,7 +321,7 @@ MixfixModule::latexFancySpace(ostream& s, int spaceToken, const PrintSettings& p
 	    if (globalIndent > 0)
 	      {
 		for (int i = 0; i < globalIndent; i++)
-		  s << "\\maudeHardSpace";
+		  s << "\\yupielHardSpace";
 		space = true;
 	      }
 	    break;
@@ -388,7 +388,7 @@ void
 MixfixModule::latexPrefix(ostream& s, bool needDisambig, const char* color)
 {
   if (needDisambig)
-    s << "\\maudeLeftParen";
+    s << "\\yupielLeftParen";
   if (color != 0)
     s << color;
 }
@@ -443,10 +443,10 @@ MixfixModule::latexPrintTokens(ostream& s, const SymbolInfo& si, int pos, const 
 	      //	in order to reduce the likelihood of an overfull \hbox
 	      //
 	      if (close || previousOpenOrComma)
-		s << "\\maudeAllowLineBreak";
+		s << "\\yupielAllowLineBreak";
 	    }
 	  else
-	    s << "\\maudeSpace";
+	    s << "\\yupielSpace";
 	}
       //
       //	If we don't generate a space after ( [ { , we want to allow a linebreak.
@@ -461,9 +461,9 @@ MixfixModule::latexPrintTokens(ostream& s, const SymbolInfo& si, int pos, const 
       if (color != 0)
       	s << color;
       //
-      //	We're dealing with a mixfix operator so all parts of it must be typeset with \maudeSymbolic{}
+      //	We're dealing with a mixfix operator so all parts of it must be typeset with \yupielSymbolic{}
       //
-      s << "\\maudeSymbolic{" << Token::latexName(token) << "}";
+      s << "\\yupielSymbolic{" << Token::latexName(token) << "}";
       if (color != 0)
       s << latexResetColor;
     }
@@ -479,10 +479,10 @@ MixfixModule::latexPrintTokens(ostream& s, const SymbolInfo& si, int pos, const 
 	  //	if the previous token was ( [ { , to reduce to likelihood of overfull lines.
 	  //
 	  if (previousOpenOrComma)
-	    s << "\\maudeAllowLineBreak";
+	    s << "\\yupielAllowLineBreak";
 	}
       else
-	s << "\\maudeSpace";
+	s << "\\yupielSpace";
     }
   return pos;
 }
@@ -528,10 +528,10 @@ MixfixModule::latexPrintTails(ostream& s,
 		  //	the likelihood of an overful \hbox
 		  //
 		  if (close || previousOpenOrComma)
-		    s << "\\maudeAllowLineBreak";
+		    s << "\\yupielAllowLineBreak";
 		}
 	      else
-		s << "\\maudeSpace";
+		s << "\\yupielSpace";
 	    }
 	  //
 	  //	If we don't generate a space after ( [ { , we want to allow a linebreak.
@@ -545,9 +545,9 @@ MixfixModule::latexPrintTails(ostream& s,
 	  if (color != 0)
 	    s << color;
 	  //
-	  //	We're dealing with a mixfix operator so all parts of it must be typeset with \maudeSymbolic{}
+	  //	We're dealing with a mixfix operator so all parts of it must be typeset with \yupielSymbolic{}
 	  //
-	  s << "\\maudeSymbolic{" << Token::latexName(token) << "}";
+	  s << "\\yupielSymbolic{" << Token::latexName(token) << "}";
 	  if (color != 0)
 	    s << latexResetColor;
 	}
@@ -563,41 +563,41 @@ MixfixModule::latexPrintTails(ostream& s,
       if (++i == nrTails)
 	break;
       if (needAssocParen)
-	s << "\\maudeRightParen";
+	s << "\\yupielRightParen";
     }
 }
 
 void
 MixfixModule::latexPrintGather(ostream& s, const Vector<int>& gather)
 {
-  static const char* gatherSymbols[] = {"\\maudeNormal{e}", "\\maudeNormal{E}", "\\maudeNormal{\\&}"};
-  s << "\\maudeKeyword{gather}\\maudeSpace\\maudeLeftParen";
+  static const char* gatherSymbols[] = {"\\yupielNormal{e}", "\\yupielNormal{E}", "\\yupielNormal{\\&}"};
+  s << "\\yupielKeyword{gather}\\yupielSpace\\yupielLeftParen";
   const char* sep = "";
   for (int i : gather)
     {
       s << sep << gatherSymbols[i - GATHER_e];
-      sep = "\\maudeSpace";
+      sep = "\\yupielSpace";
     }
-  s << "\\maudeRightParen";
+  s << "\\yupielRightParen";
 }
 
 void
 MixfixModule::latexPrintFormat(ostream& s, const Vector<int>& format)
 {
-  s << "\\maudeKeyword{format}\\maudeSpace\\maudeLeftParen";
+  s << "\\yupielKeyword{format}\\yupielSpace\\yupielLeftParen";
   const char* sep = "";
   for (int i : format)
     {
-      s << sep << "\\maudeNormal{" << Token::name(i) << "}";
-      sep = "\\maudeSpace";
+      s << sep << "\\yupielNormal{" << Token::name(i) << "}";
+      sep = "\\yupielSpace";
     }
-  s << "\\maudeRightParen";
+  s << "\\yupielRightParen";
 }
 
 void
 MixfixModule::latexPrintLatexMacro(ostream& s, int latexMacro)
 {
-  s << "\\maudeKeyword{latex}\\maudeSpace\\maudeLeftParen\\maudeSymbolic{" << Token::latexName(latexMacro) << "}\\maudeRightParen";
+  s << "\\yupielKeyword{latex}\\yupielSpace\\yupielLeftParen\\yupielSymbolic{" << Token::latexName(latexMacro) << "}\\yupielRightParen";
 }
 
 string
@@ -618,7 +618,7 @@ MixfixModule::latexTokenVector(const Vector<Token>& tokens, Index first, Index l
 
       
       if (needSpace)
-	bubble += "\\maudeSpace";
+	bubble += "\\yupielSpace";
       bubble += latexRaw(code);
       needSpace = nextNeedSpace;
     }
@@ -655,31 +655,31 @@ MixfixModule::latexPrintBubble(ostream& s, const Vector<int>& bubble)
 		case 'n':
 		  {
 		    //
-		    //	\maudeNewline drops out of inline math mode to start a new paragraph and then restarts
+		    //	\yupielNewline drops out of inline math mode to start a new paragraph and then restarts
 		    //	inline math mode, forgetting about any color change, so we need to remember and restore
 		    //	the current color.
 		    //
-		    s << "\\maudeNewline" << restoreColor;
+		    s << "\\yupielNewline" << restoreColor;
 		    needSpace = false;
 		    continue;
 		  }
 		case 't':
 		  {
-		    s << "\\maudeIdent";  // no good way to do a tab without a tabbing environment - do a thick space
+		    s << "\\yupielIdent";  // no good way to do a tab without a tabbing environment - do a thick space
 		    needSpace = false;
 		    continue;
 		  }
 		case 's':
 		  {
-		    s << "\\maudeHardSpace";  // for symmetry with format but \maudeSpace also seems to work
+		    s << "\\yupielHardSpace";  // for symmetry with format but \yupielSpace also seems to work
 		    needSpace = false;
 		    continue;
 		  }
 		case '\\':
 		  {
 		    if (needSpace)
-		      s << "\\maudeSpace";
-		    s << "\\maudeRaw{\\textbackslash}";
+		      s << "\\yupielSpace";
+		    s << "\\yupielRaw{\\textbackslash}";
 		    needSpace = true;
 		    continue;
 		  }
@@ -767,7 +767,7 @@ MixfixModule::latexPrintBubble(ostream& s, const Vector<int>& bubble)
 	    }
 	}
       if (needSpace)
-	s << "\\maudeSpace";
+	s << "\\yupielSpace";
       s << latexRaw(code);
       needSpace = true;
     }

@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2023-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -30,24 +30,24 @@ VisibleModule::latexPrintConditionFragment(ostream& s, const ConditionFragment* 
   if (const EqualityConditionFragment* e = dynamic_cast<const EqualityConditionFragment*>(c))
     {
       latexPrettyPrint(s, e->getLhs());
-      s << "\n\\maudeEquals\n";
+      s << "\n\\yupielEquals\n";
       latexPrettyPrint(s, e->getRhs(), true);  // assume lhs established the kind
     }
   else if (const SortTestConditionFragment* t = dynamic_cast<const SortTestConditionFragment*>(c))
     {
       latexPrettyPrint(s, t->getLhs(), true);  // assume sort will establish the kind
-      s << "\n\\maudeHasSort\n" << latexType(t->getSort());
+      s << "\n\\yupielHasSort\n" << latexType(t->getSort());
     }
   else if(const AssignmentConditionFragment* a = dynamic_cast<const AssignmentConditionFragment*>(c))
     {
       latexPrettyPrint(s, a->getLhs());
-      s << "\n\\maudeAssign\n";
+      s << "\n\\yupielAssign\n";
       latexPrettyPrint(s, a->getRhs(), true);  // assume lhs established the kind
     }
   else if(const RewriteConditionFragment* r = dynamic_cast<const RewriteConditionFragment*>(c))
     {
       latexPrettyPrint(s, r->getLhs());
-      s << "\n\\maudeRewritesTo\n";
+      s << "\n\\yupielRewritesTo\n";
       latexPrettyPrint(s, r->getRhs(), true);  // assume lhs established the kind
     }
   else
@@ -63,14 +63,14 @@ VisibleModule::latexPrintCondition(ostream& s, const Vector<ConditionFragment*>&
       latexPrintConditionFragment(s, condition[i]);
       ++i;
       if (i < nrFragments)
-	s << "\\maudeConjunction\n";
+	s << "\\yupielConjunction\n";
     }
 }
 
 void
 VisibleModule::latexPrintCondition(ostream& s, const PreEquation* pe)
 {
-  s << "\n\\maudeSpace\\maudeKeyword{if}\\maudeSpace";
+  s << "\n\\yupielSpace\\yupielKeyword{if}\\yupielSpace";
   latexPrintCondition(s, pe->getCondition());
 }
 
@@ -92,61 +92,61 @@ VisibleModule::latexPrintAttributes(ostream& s,
   if (!nonexec && !owise && !variant && !narrowing && label == NONE && metadata == NONE && printAttribute == 0)
     return;
 
-  s << "\\maudeSpace\\maudeLeftBracket";
+  s << "\\yupielSpace\\yupielLeftBracket";
   const char* space = "";
   if (nonexec)
     {
-      s << "\\maudeKeyword{nonexec}";
-      space = "\\maudeSpace";
+      s << "\\yupielKeyword{nonexec}";
+      space = "\\yupielSpace";
     }
   if (owise)
     {
-      s << space << "\\maudeKeyword{owise}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{owise}";
+      space = "\\yupielSpace";
     }
   if (variant)
     {
-      s << space << "\\maudeKeyword{variant}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{variant}";
+      space = "\\yupielSpace";
     }
   if (narrowing)
     {
-      s << space << "\\maudeKeyword{narrowing}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{narrowing}";
+      space = "\\yupielSpace";
     }
   if (extension)
     {
-      s << space << "\\maudeKeyword{extension}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{extension}";
+      space = "\\yupielSpace";
     }
   if (label != NONE)
     {
-      s << space << "\\maudeKeyword{label}\\maudeSpace\\maudeLabel{" << Token::latexName(label) << "}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{label}\\yupielSpace\\yupielLabel{" << Token::latexName(label) << "}";
+      space = "\\yupielSpace";
     }
   if (metadata != NONE)
     {
-      s << space << "\\maudeKeyword{metadata}\\maudeSpace" << latexString(metadata);
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{metadata}\\yupielSpace" << latexString(metadata);
+      space = "\\yupielSpace";
     }
   if (printAttribute != 0)
     {
       s << space;
       printAttribute->latexPrint(s, *pe);
     }
-  s << "\\maudeRightBracket";
+  s << "\\yupielRightBracket";
 }
 
 void
 VisibleModule::latexPrintMembershipAxiom(ostream& s, const char* indent, const SortConstraint* mb) const
 {
-  s << "\\par$" << indent <<  (mb->hasCondition() ? "\\maudeKeyword{cmb}" : "\\maudeKeyword{mb}");
-  s << "\\maudeSpace";
+  s << "\\par$" << indent <<  (mb->hasCondition() ? "\\yupielKeyword{cmb}" : "\\yupielKeyword{mb}");
+  s << "\\yupielSpace";
   int label = owner->getPrintFlag(Interpreter::PRINT_LABEL_ATTRIBUTE) ? NONE : mb->getLabel().id();
   if (label != NONE)
-    s << "\\maudePrefixLabel{" << Token::latexName(label) << "}\\maudeSpace";
+    s << "\\yupielPrefixLabel{" << Token::latexName(label) << "}\\yupielSpace";
   latexPrettyPrint(s, mb->getLhs(), true);  // we assume the sort will provide the lhs kind
-  s << "\\maudeHasSort" << latexType(mb->getSort());
+  s << "\\yupielHasSort" << latexType(mb->getSort());
   if (mb->hasCondition())
     latexPrintCondition(s, mb);
   latexPrintAttributes(s,
@@ -157,7 +157,7 @@ VisibleModule::latexPrintMembershipAxiom(ostream& s, const char* indent, const S
 		       false,
 		       false,
 		       false);
-  s << "$\\maudeEndStatement\n";
+  s << "$\\yupielEndStatement\n";
 }
 
 void
@@ -176,13 +176,13 @@ VisibleModule::latexShowMbs(ostream& s, const char* indent, bool all) const
 void
 VisibleModule::latexPrintEquation(ostream& s, const char* indent, const Equation* eq) const
 {
-  s << "\\par$" << indent <<  (eq->hasCondition() ? "\\maudeKeyword{ceq}" : "\\maudeKeyword{eq}");
-  s << "\\maudeSpace";
+  s << "\\par$" << indent <<  (eq->hasCondition() ? "\\yupielKeyword{ceq}" : "\\yupielKeyword{eq}");
+  s << "\\yupielSpace";
   int label = owner->getPrintFlag(Interpreter::PRINT_LABEL_ATTRIBUTE) ? NONE : eq->getLabel().id();
   if (label != NONE)
-    s << "\\maudePrefixLabel{" << Token::latexName(label) << "}\\maudeSpace";
+    s << "\\yupielPrefixLabel{" << Token::latexName(label) << "}\\yupielSpace";
   latexPrettyPrint(s, eq->getLhs());
-  s << "\\maudeEquals";
+  s << "\\yupielEquals";
   latexPrettyPrint(s, eq->getRhs(), true);  // we assume lhs is disambiguated and provides the rhs kind
   if (eq->hasCondition())
     latexPrintCondition(s, eq);
@@ -194,7 +194,7 @@ VisibleModule::latexPrintEquation(ostream& s, const char* indent, const Equation
 		       eq->isVariant(),
 		       false,
 		       eq->isExtension());
-  s << "$\\maudeEndStatement\n";
+  s << "$\\yupielEndStatement\n";
 }
 
 void
@@ -215,13 +215,13 @@ VisibleModule::latexPrintRule(ostream& s, const char* indent, const Rule* rl) co
 {
   if (indent)
     s << "\\par$" << indent;
-  s <<  (rl->hasCondition() ? "\\maudeKeyword{crl}" : "\\maudeKeyword{rl}");
-  s << "\\maudeSpace";
+  s <<  (rl->hasCondition() ? "\\yupielKeyword{crl}" : "\\yupielKeyword{rl}");
+  s << "\\yupielSpace";
   int label = owner->getPrintFlag(Interpreter::PRINT_LABEL_ATTRIBUTE) ? NONE : rl->getLabel().id();
   if (label != NONE)
-    s << "\\maudePrefixLabel{" << Token::latexName(label) << "}\\maudeSpace";
+    s << "\\yupielPrefixLabel{" << Token::latexName(label) << "}\\yupielSpace";
   latexPrettyPrint(s, rl->getLhs());
-  s << "\\maudeRewritesTo";
+  s << "\\yupielRewritesTo";
   latexPrettyPrint(s, rl->getRhs(), true);  // we assume lhs is disambiguated and provides the rhs kind
   if (rl->hasCondition())
     latexPrintCondition(s, rl);
@@ -235,7 +235,7 @@ VisibleModule::latexPrintRule(ostream& s, const char* indent, const Rule* rl) co
 		       rl->isExtension());
   if (indent)
     s << "$";
-  s << "\\maudeEndStatement\n";
+  s << "\\yupielEndStatement\n";
 }
 
 void
@@ -256,25 +256,25 @@ VisibleModule::latexPrintStrategyDecl(ostream& s, const char* indent, const Rewr
 {
   if (indent)
     s << "\\par$" << indent;
-  s << "\\maudeKeyword{strat}\\maudeSpace" << Token::latexIdentifier(rs->id());
+  s << "\\yupielKeyword{strat}\\yupielSpace" << Token::latexIdentifier(rs->id());
   const Vector<Sort*>& domain = rs->getDomain();
   int arity = rs->arity();
   if (arity > 0)
     {
-      s << "\\maudeHasSort";
+      s << "\\yupielHasSort";
       for (Index i = 0; i < arity; ++i)
-	s << (i == 0 ? "" : "\\maudeSpace") <<  latexType(domain[i]) << ' ';
+	s << (i == 0 ? "" : "\\yupielSpace") <<  latexType(domain[i]) << ' ';
     }
-  s << "\\maudeStratAt" << latexType(rs->getSubjectSort());
+  s << "\\yupielStratAt" << latexType(rs->getSubjectSort());
   int metadata = getMetadata(MixfixModule::STRAT_DECL, rs);
   if (metadata != NONE)
     {
-      s << "\\maudeSpace\\maudeLeftBracket\\maudeKeyword{metadata}\\maudeSpace" <<
-	latexString(metadata) << "\\maudeRightBracket";
+      s << "\\yupielSpace\\yupielLeftBracket\\yupielKeyword{metadata}\\yupielSpace" <<
+	latexString(metadata) << "\\yupielRightBracket";
     }
   if (indent)
     s << "$";
-  s << "\\maudeEndStatement\n";
+  s << "\\yupielEndStatement\n";
 }
 
 void
@@ -294,14 +294,14 @@ VisibleModule::latexShowStrats(ostream& s, const char* indent, bool all)
 void
 VisibleModule::latexPrintStrategyDefinition(ostream& s, const char* indent, const StrategyDefinition* e) const
 {
-  s << "\\par$" << indent << (e->hasCondition() ? "\\maudeKeyword{csd}" : "\\maudeKeyword{sd}") << "\\maudeSpace";
+  s << "\\par$" << indent << (e->hasCondition() ? "\\yupielKeyword{csd}" : "\\yupielKeyword{sd}") << "\\yupielSpace";
   latexPrintStrategyTerm(s, e->getStrategy(), e->getLhs());
-  s << "\\maudeAssign";
+  s << "\\yupielAssign";
   latexPrintStrategy(s, e->getRhs());
   if (e->hasCondition())
     latexPrintCondition(s, e);
   latexPrintAttributes(s, e, getMetadata(MetadataStore::STRAT_DEF, e), 0);
-  s << "$\\maudeEndStatement\n";
+  s << "$\\yupielEndStatement\n";
 }
 
 void
@@ -325,8 +325,8 @@ VisibleModule::latexShowImports(ostream& s) const
     {
       if (UserLevelRewritingContext::interrupted())
 	return;
-      s << "\\par$\\maudeIndent\\maudeKeyword{"<< importModeString(getImportMode(i)) << "}\\maudeSpace" <<
-	getImportedModule(i)->latexModuleExpression() <<"$\\maudeEndStatement\n";
+      s << "\\par$\\yupielIndent\\yupielKeyword{"<< importModeString(getImportMode(i)) << "}\\yupielSpace" <<
+	getImportedModule(i)->latexModuleExpression() <<"$\\yupielEndStatement\n";
     }
 }
 
@@ -341,10 +341,10 @@ VisibleModule::latexShowSorts(ostream& s, bool all) const
   if (nrSorts > 0)
     {
       const Vector<Sort*>& sorts = getSorts();
-      s << "\\par$\\maudeIndent\\maudeKeyword{sort" << pluralize(nrSorts) << "}"; 
+      s << "\\par$\\yupielIndent\\yupielKeyword{sort" << pluralize(nrSorts) << "}"; 
        for (Index i = begin; i < end; ++i)
-	 s << "\\maudeSpace" << latexType(sorts[i]);
-      s << "$\\maudeEndStatement\n";
+	 s << "\\yupielSpace" << latexType(sorts[i]);
+      s << "$\\yupielEndStatement\n";
     }
 }
 
@@ -364,10 +364,10 @@ VisibleModule::latexShowSubsorts(ostream& s, bool all) const
       Index nrSubsorts = end - begin;
       if (nrSubsorts > 0)
 	{
-	  s << "\\par$\\maudeIndent\\maudeKeyword{subsort" << pluralize(nrSubsorts) << "}";
+	  s << "\\par$\\yupielIndent\\yupielKeyword{subsort" << pluralize(nrSubsorts) << "}";
 	  for (Index j = begin; j < end; ++j)
-	    s << "\\maudeSpace" << latexType(subsorts[j]);
-	  s << "\\maudeSpace\\maudeLessThan\\maudeSpace" << latexType(sort) << "$\\maudeEndStatement\n";
+	    s << "\\yupielSpace" << latexType(subsorts[j]);
+	  s << "\\yupielSpace\\yupielLessThan\\yupielSpace" << latexType(sort) << "$\\yupielEndStatement\n";
 	}
     }
 }
@@ -385,10 +385,10 @@ VisibleModule::latexShowVars(ostream& s, const char* indent) const
       const Vector<Sort*>& sorts = getSorts();
       for (const auto& p : reverseMap)
 	{
-	  s << "\\par$" << indent << "\\maudeKeyword{var" << pluralize(p.second.size()) << "}";
+	  s << "\\par$" << indent << "\\yupielKeyword{var" << pluralize(p.second.size()) << "}";
 	  for (int v : p.second)
-	    s << "\\maudeSpace" << Token::latexIdentifier(v);
-	  s << "\\maudeHasSort" << latexType(sorts[p.first]) << "$\\maudeEndStatement\n";
+	    s << "\\yupielSpace" << Token::latexIdentifier(v);
+	  s << "\\yupielHasSort" << latexType(sorts[p.first]) << "$\\yupielEndStatement\n";
 	}
     }
   else
@@ -397,8 +397,8 @@ VisibleModule::latexShowVars(ostream& s, const char* indent) const
 	{
 	  if (UserLevelRewritingContext::interrupted())
 	    return;
-	  s << "\\par$" << indent << "\\maudeKeyword{var}\\maudeSpace" << Token::latexIdentifier(p.first) << "\\maudeHasSort" <<
-	    latexType(p.second) << "$\\maudeEndStatement\n";
+	  s << "\\par$" << indent << "\\yupielKeyword{var}\\yupielSpace" << Token::latexIdentifier(p.first) << "\\yupielHasSort" <<
+	    latexType(p.second) << "$\\yupielEndStatement\n";
 	}
     }
 }
@@ -422,22 +422,22 @@ VisibleModule::latexShowDecls(ostream& s, const char* indent, Index index, bool 
       if (UserLevelRewritingContext::interrupted())
 	return;
       const Vector<Sort*>& dec = opDecls[i].getDomainAndRange();
-      s << "\\par$" << indent << "\\maudeKeyword{op}\\maudeSpace";
+      s << "\\par$" << indent << "\\yupielKeyword{op}\\yupielSpace";
       if (nrArgs == 0)
 	{
 	  s << ((Token::auxProperty(id) == Token::AUX_STRUCTURED_SORT) ? latexStructuredConstant(id) :
-		latexPrettyOpName(id, Token::EXPOSED_COLON)) << "\\maudeConstantDecl";
+		latexPrettyOpName(id, Token::EXPOSED_COLON)) << "\\yupielConstantDecl";
 	}
       else
 	{
-	  s << latexPrettyOpName(id, Token::EXPOSED_COLON) << "\\maudeHasSort";
+	  s << latexPrettyOpName(id, Token::EXPOSED_COLON) << "\\yupielHasSort";
 	  for (Index j = 0; j < nrArgs; ++j)
-	    s << (j == 0 ? "" : "\\maudeSpace") << latexType(dec[j]);
-	  s << "\\maudeFunction";
+	    s << (j == 0 ? "" : "\\yupielSpace") << latexType(dec[j]);
+	  s << "\\yupielFunction";
 	}
        s << latexType(dec[nrArgs]);
       latexShowAttributes(s, symbol, i);
-      s << "$\\maudeEndStatement\n";
+      s << "$\\yupielEndStatement\n";
     }
 }
 
@@ -456,48 +456,48 @@ VisibleModule::latexShowOps(ostream& s, const char* indent, bool all)
 void
 VisibleModule::latexShowPolymorphDecl(ostream& s, const char* indent, Index index)
 {
-  s << "\\par$" << indent << "\\maudeKeyword{op}\\maudeSpace";
+  s << "\\par$" << indent << "\\yupielKeyword{op}\\yupielSpace";
   const Vector<Sort*>& domainAndRange = getPolymorphDomainAndRange(index);
   int nrArgs = domainAndRange.length() - 1;
   int id = getPolymorphName(index).code();
   if (nrArgs == 0)
     {
       s << ((Token::auxProperty(id) == Token::AUX_STRUCTURED_SORT) ? latexStructuredConstant(id) :
-	    latexPrettyOpName(id, Token::EXPOSED_COLON)) << "\\maudeConstantDecl";
+	    latexPrettyOpName(id, Token::EXPOSED_COLON)) << "\\yupielConstantDecl";
     }
   else
     {
-      s << latexPrettyOpName(id, Token::EXPOSED_COLON) << "\\maudeHasSort";
+      s << latexPrettyOpName(id, Token::EXPOSED_COLON) << "\\yupielHasSort";
       for (int i = 0; i < nrArgs; ++i)
 	{
-	  s << (i == 0 ? "" : "\\maudeSpace");
+	  s << (i == 0 ? "" : "\\yupielSpace");
 	  if (Sort* sort = domainAndRange[i])
 	    s << latexType(sort);
 	  else
-	    s << "\\maudeSort{Universal}";
+	    s << "\\yupielSort{Universal}";
 	}
-      s << "\\maudeFunction";
+      s << "\\yupielFunction";
     }
   if (Sort* sort = domainAndRange[nrArgs])
     s << latexType(sort);
   else
-    s << "\\maudeSort{Universal}";
+    s << "\\yupielSort{Universal}";
   
-  s << "\\maudeSpace\\maudeLeftBracket\\maudeKeyword{poly}\\maudeSpace\\maudeLeftParen";
+  s << "\\yupielSpace\\yupielLeftBracket\\yupielKeyword{poly}\\yupielSpace\\yupielLeftParen";
   const char* sep = "";
   for (int i = 0; i < nrArgs; ++i)
     {
       if (domainAndRange[i] == 0)
 	{
-	  s << sep << "\\maudeNumber{" << i + 1 << "}";
-	  sep = "\\maudeSpace";
+	  s << sep << "\\yupielNumber{" << i + 1 << "}";
+	  sep = "\\yupielSpace";
 	}
     }
   if (domainAndRange[nrArgs] == 0)
-    s << sep << "\\maudeNumber{0}";
-  s << "\\maudeRightParen";
+    s << sep << "\\yupielNumber{0}";
+  s << "\\yupielRightParen";
   latexShowPolymorphAttributes(s, index);
-  s << "\\maudeRightBracket$\\maudeEndStatement\n";
+  s << "\\yupielRightBracket$\\yupielEndStatement\n";
 }
 
 void
@@ -516,37 +516,37 @@ VisibleModule::latexShowPolymorphs(ostream& s, const char* indent, bool all)
 void
 VisibleModule::latexShowModule(ostream& s, bool all)
 {
-  s << "\\par\\maudeKeyword{" << moduleTypeString(getModuleType()) << "}\\maudeSpace" <<
-   "\\maudeModule{" << Token::latexName(id()) << "}";
+  s << "\\par\\yupielKeyword{" << moduleTypeString(getModuleType()) << "}\\yupielSpace" <<
+   "\\yupielModule{" << Token::latexName(id()) << "}";
   int nrParameters = getNrParameters();
   if (nrParameters > 0)
     {
-      s << "$\\maudeLeftBrace\\maudeParameter{" << Token::latexName(getParameterName(0)) << "}\\maudeParameterColon" <<
+      s << "$\\yupielLeftBrace\\yupielParameter{" << Token::latexName(getParameterName(0)) << "}\\yupielParameterColon" <<
 	getParameterTheory(0)->latexModuleExpression();
       for (int i = 1; i < nrParameters; ++i)
 	{
-	  s << "\\maudeComma\\maudeParameter{" << Token::latexName(getParameterName(i)) << "}\\maudeParameterColon" <<
+	  s << "\\yupielComma\\yupielParameter{" << Token::latexName(getParameterName(i)) << "}\\yupielParameterColon" <<
 	    getParameterTheory(i)->latexModuleExpression();
 	}
-      s << "\\maudeRightBrace$";
+      s << "\\yupielRightBrace$";
     }
-  s << "\\maudeSpace\\maudeKeyword{is}\n";
+  s << "\\yupielSpace\\yupielKeyword{is}\n";
   if (!all)
     latexShowImports(s);
   
   latexShowSorts(s, all);
   latexShowSubsorts(s, all);
-  latexShowPolymorphs(s, "\\maudeIndent", all);
-  latexShowOps(s, "\\maudeIndent", all);
-  latexShowVars(s, "\\maudeIndent");
-  latexShowMbs(s, "\\maudeIndent", all);
-  latexShowEqs(s, "\\maudeIndent", all);
-  latexShowRls(s, "\\maudeIndent", all);
-  latexShowStrats(s, "\\maudeIndent", all);
-  latexShowSds(s, "\\maudeIndent", all);
+  latexShowPolymorphs(s, "\\yupielIndent", all);
+  latexShowOps(s, "\\yupielIndent", all);
+  latexShowVars(s, "\\yupielIndent");
+  latexShowMbs(s, "\\yupielIndent", all);
+  latexShowEqs(s, "\\yupielIndent", all);
+  latexShowRls(s, "\\yupielIndent", all);
+  latexShowStrats(s, "\\yupielIndent", all);
+  latexShowSds(s, "\\yupielIndent", all);
   if (UserLevelRewritingContext::interrupted())
     return;
-  s << "\\par\\maudeKeyword{" << moduleEndString(getModuleType()) << "}\n";
+  s << "\\par\\yupielKeyword{" << moduleEndString(getModuleType()) << "}\n";
 }
 
 void
@@ -570,7 +570,7 @@ VisibleModule::latexShowSortsAndSubsorts(ostream& s) const
       if (UserLevelRewritingContext::interrupted())
 	return;
       const Sort* sort = sorts[i];
-      s << "\\par\\maudeKeyword{sort} " << latexType(sort) << "\\maudeEndStatement\\ \\ \\tab";
+      s << "\\par\\yupielKeyword{sort} " << latexType(sort) << "\\yupielEndStatement\\ \\ \\tab";
       
       Index index = sort->index();
       const ConnectedComponent* c = sort->component();
@@ -591,29 +591,29 @@ VisibleModule::latexShowSortsAndSubsorts(ostream& s) const
       Index nrComparableSorts = nrSubsorts + nrSupersorts;
       if (nrComparableSorts > 0)
 	{
-	  s << "$\\maudeKeyword{subsort" << pluralize(nrComparableSorts) << "}";
+	  s << "$\\yupielKeyword{subsort" << pluralize(nrComparableSorts) << "}";
 	  if (nrSubsorts > 0)
 	    {
 	      for (Index j = nrComponentSorts - 1; j > index ; --j)
 		{
 		  const Sort* sort2 = c->sort(j);
 		  if (leq(sort2, sort))
-		    s << "\\maudeSpace" << latexType(sort2);
+		    s << "\\yupielSpace" << latexType(sort2);
 		}
-	      s << "\\maudeSpace\\maudeLessThan";
+	      s << "\\yupielSpace\\yupielLessThan";
 	    }
-	  s << "\\maudeSpace\\color{magenta}" << latexType(sort) << "\\color{black}";
+	  s << "\\yupielSpace\\color{magenta}" << latexType(sort) << "\\color{black}";
 	  if (nrSupersorts > 0)
 	    {
-	      s << "\\maudeSpace\\maudeLessThan";
+	      s << "\\yupielSpace\\yupielLessThan";
 	      for (Index j = index - 1; j > 0; --j)
 		{
 		  const Sort* sort2 = c->sort(j);
 		  if (leq(sort, sort2))
-		    s << "\\maudeSpace" << latexType(sort2);
+		    s << "\\yupielSpace" << latexType(sort2);
 		}
 	    }
-	  s << "$\\maudeEndStatement";
+	  s << "$\\yupielEndStatement";
 	}
       s << "\\\\\n";
     }
@@ -637,76 +637,76 @@ VisibleModule::latexShowAttributes(ostream& s, Symbol* symbol, Index opDeclIndex
       metadata == NONE)
     return;  // no attributes;
 
-  s << "\\maudeSpace\\maudeLeftBracket";
+  s << "\\yupielSpace\\yupielLeftBracket";
   const char* space = "";
   if (ctor)
     {
-      s << "\\maudeKeyword{ctor}";
-      space = "\\maudeSpace";
+      s << "\\yupielKeyword{ctor}";
+      space = "\\yupielSpace";
     }
   //
   //	Theory attributes.
   //
   if (st.hasFlag(SymbolType::ASSOC))
     {
-      s << space << "\\maudeKeyword{assoc}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{assoc}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::COMM))
     {
-      s << space << "\\maudeKeyword{comm}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{comm}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::LEFT_ID | SymbolType::RIGHT_ID))
     {
       s << space;
-      space = "\\maudeSpace";
+      space = "\\yupielSpace";
       if (!(st.hasFlag(SymbolType::LEFT_ID | SymbolType::COMM)))
-	s << "\\maudeKeyword{right}\\maudeSpace";
+	s << "\\yupielKeyword{right}\\yupielSpace";
       else if (!(st.hasFlag(SymbolType::RIGHT_ID | SymbolType::COMM)))
-	s << "\\maudeKeyword{left}\\maudeSpace";
-      s << "\\maudeKeyword{id:}\\maudeSpace";
+	s << "\\yupielKeyword{left}\\yupielSpace";
+      s << "\\yupielKeyword{id:}\\yupielSpace";
       Term* id = safeCast(BinarySymbol*, symbol)->getIdentity();
       if (id != 0)
 	latexPrettyPrint(s, id, true);  // we assume range kind is known
     }
   if (st.hasFlag(SymbolType::IDEM))
     {
-      s << space << "\\maudeKeyword{idem}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{idem}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::ITER))
     {
-      s << space << "\\maudeKeyword{iter}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{iter}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::PCONST))
     {
-      s << space << "\\maudeKeyword{pconst}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{pconst}";
+      space = "\\yupielSpace";
     }
   //
   //	Object-oriented attributes.
   //
   if (st.hasFlag(SymbolType::OBJECT))
     {
-      s << space << "\\maudeKeyword{obj}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{obj}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::MESSAGE))
     {
-      s << space << "\\maudeKeyword{msg}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{msg}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::PORTAL))
     {
-      s << space << "\\maudeKeyword{portal}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{portal}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::CONFIG))
     {
-      s << space << "\\maudeKeyword{config}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{config}";
+      space = "\\yupielSpace";
     }
   //
   //	Semantic attributes.
@@ -715,43 +715,43 @@ VisibleModule::latexShowAttributes(ostream& s, Symbol* symbol, Index opDeclIndex
   Index stratLen = strat.size();
   if (stratLen > 0)
     {
-      s << space << "\\maudeKeyword{strat}\\maudeSpace\\maudeLeftParen";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{strat}\\yupielSpace\\yupielLeftParen";
+      space = "\\yupielSpace";
       for (int k = 0; k < stratLen; ++k)
 	{
-	  s << "\\maudeNumber{" << strat[k] << "}";
+	  s << "\\yupielNumber{" << strat[k] << "}";
 	  if (k + 1 < stratLen)
-	    s << "\\maudeSpace";
+	    s << "\\yupielSpace";
 	}
-      s << "\\maudeRightParen";
+      s << "\\yupielRightParen";
     }
   if (st.hasFlag(SymbolType::MEMO))
     {
-      s << space << "\\maudeKeyword{memo}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{memo}";
+      space = "\\yupielSpace";
     }
   if (st.hasFlag(SymbolType::FROZEN))
     {
-      s << space << "\\maudeKeyword{frozen}\\maudeSpace\\maudeLeftParen";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{frozen}\\yupielSpace\\yupielLeftParen";
+      space = "\\yupielSpace";
       const NatSet& frozen = symbol->getFrozen();
       const NatSet::const_iterator e = frozen.end();
       for (NatSet::const_iterator i = frozen.begin();;)
 	{
-	  s << "\\maudeNumber{" << *i + 1 << "}";
+	  s << "\\yupielNumber{" << *i + 1 << "}";
 	  if (++i == e)
 	    break;
-	  s << "\\maudeSpace";
+	  s << "\\yupielSpace";
 	}
-      s << "\\maudeRightParen";
+      s << "\\yupielRightParen";
     }
   //
   //	Syntactic attributes.
   //
   if (st.hasFlag(SymbolType::PREC | SymbolType::GATHER) || gatherLength > 0)
     {
-      s << space << "\\maudeKeyword{prec}\\maudeSpace\\maudeNumber{" << getPrec(symbol) << "}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{prec}\\yupielSpace\\yupielNumber{" << getPrec(symbol) << "}";
+      space = "\\yupielSpace";
       if (gatherLength > 0)
 	{
 	  s << space;
@@ -761,28 +761,28 @@ VisibleModule::latexShowAttributes(ostream& s, Symbol* symbol, Index opDeclIndex
   if (st.hasFlag(SymbolType::FORMAT))
     {
       s << space;
-      space = "\\maudeSpace";
+      space = "\\yupielSpace";
       latexPrintFormat(s, getFormat(symbol));
     }
   if (st.hasFlag(SymbolType::LATEX))
     {
       s << space;
-      space = "\\maudeSpace";
+      space = "\\yupielSpace";
       MixfixModule::latexPrintLatexMacro(s, getLatexMacro(symbol));
     }
   if (st.hasFlag(SymbolType::RPO))
     {
-      s << space << "\\maudeKeyword{rpo}\\maudeSpace\\maudeNumber{" << getRpo(symbol) << "}";
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{rpo}\\yupielSpace\\yupielNumber{" << getRpo(symbol) << "}";
+      space = "\\yupielSpace";
     }
   if (metadata != NONE)
     {
-      s << space << "\\maudeKeyword{metadata}\\maudeSpace" << latexString(metadata);
-      space = "\\maudeSpace";
+      s << space << "\\yupielKeyword{metadata}\\yupielSpace" << latexString(metadata);
+      space = "\\yupielSpace";
     }
   if (st.hasSpecial())
     {
-      s << space << "\\maudeKeyword{special}\\maudeSpace\\maudeLeftParen";
+      s << space << "\\yupielKeyword{special}\\yupielSpace\\yupielLeftParen";
       if (owner->getPrintFlag(Interpreter::PRINT_HOOKS))
 	{
 	  Vector<const char*> purposes;
@@ -795,16 +795,16 @@ VisibleModule::latexShowAttributes(ostream& s, Symbol* symbol, Index opDeclIndex
 	    Index nrHooks = purposes.size();
 	    for (Index i = 0; i < nrHooks; ++i)
 	      {
-		s << "\\newline\\maudeKeyword{id-hook}\\maudeSpace" << "\\maudeSymbolic{" <<
+		s << "\\newline\\yupielKeyword{id-hook}\\yupielSpace" << "\\yupielSymbolic{" <<
 		  Token::latexName(purposes[i]) << "}";
 		const Vector<const char*>& items = data[i];
 		Index nrItems = items.size();
 		if (nrItems > 0)
 		  {
 		    for (Index j = 0; j < nrItems; ++j)
-		      s << ((j == 0) ? "\\maudeSpace\\maudeLeftParen" : "\\maudeSpace") <<
-			"\\maudeSymbolic{" << Token::latexName(items[j]) << "}";
-		    s << "\\maudeRightParen";
+		      s << ((j == 0) ? "\\yupielSpace\\yupielLeftParen" : "\\yupielSpace") <<
+			"\\yupielSymbolic{" << Token::latexName(items[j]) << "}";
+		    s << "\\yupielRightParen";
 		  }
 		s << "\n";
 	      }
@@ -823,22 +823,22 @@ VisibleModule::latexShowAttributes(ostream& s, Symbol* symbol, Index opDeclIndex
 		int id = op->id();
 		const Vector<Sort*>& domainAndRange = op->getOpDeclarations()[0].getDomainAndRange();
 		Index nrSorts = domainAndRange.size() - 1;
-		s << "\\newline\\maudeKeyword{op-hook}\\maudeSpace" << "\\maudeSymbolic{" <<
-		  Token::latexName(purposes[i]) << "}\\maudeSpace\\maudeLeftParen" <<
+		s << "\\newline\\yupielKeyword{op-hook}\\yupielSpace" << "\\yupielSymbolic{" <<
+		  Token::latexName(purposes[i]) << "}\\yupielSpace\\yupielLeftParen" <<
 		  (nrSorts == 0 ? latexConstant(id, this, Token::BARE_COLON) : latexPrettyOpName(id, Token::BARE_COLON)) <<
-		  "\\maudeSpace\\maudeHasSort\\maudeSpace";
+		  "\\yupielSpace\\yupielHasSort\\yupielSpace";
 		for (Index j = 0; j < nrSorts; ++j)
 		  {
 		    Sort* sort = domainAndRange[j];
 		    if (sort->index() == Sort::KIND)
 		      sort = sort->component()->sort(1);
-		    s << "\\maudeSort{" << Token::latexName(sort->id()) << "}\\maudeSpace";
+		    s << "\\yupielSort{" << Token::latexName(sort->id()) << "}\\yupielSpace";
 		  }
 		Sort* sort = domainAndRange[nrSorts];
 		if (sort->index() == Sort::KIND)
 		  sort = sort->component()->sort(1);
-		s << "\\maudePartialFunction\\maudeSpace\\maudeSort{" << Token::name(sort->id()) <<
-		  "}\\maudeRightParen\n";
+		s << "\\yupielPartialFunction\\yupielSpace\\yupielSort{" << Token::name(sort->id()) <<
+		  "}\\yupielRightParen\n";
 	      }
 	  }
 	  purposes.clear();
@@ -851,18 +851,18 @@ VisibleModule::latexShowAttributes(ostream& s, Symbol* symbol, Index opDeclIndex
 	    Index nrHooks = purposes.size();
 	    for (Index i = 0; i < nrHooks; ++i)
 	      {
-		s << "\\newline\\maudeKeyword{term-hook}\\maudeSpace" << "\\maudeSymbolic{" <<
-		  Token::latexName(purposes[i]) << "}\\maudeSpace\\maudeLeftParen";
+		s << "\\newline\\yupielKeyword{term-hook}\\yupielSpace" << "\\yupielSymbolic{" <<
+		  Token::latexName(purposes[i]) << "}\\yupielSpace\\yupielLeftParen";
 		latexPrettyPrint(s, terms[i]);
-		s << "\\maudeRightParen\n";
+		s << "\\yupielRightParen\n";
 	      }
 	  }
 	}
       else
-	s << "\\maudeEllipsis";
-      s << "\\maudeRightParen";
+	s << "\\yupielEllipsis";
+      s << "\\yupielRightParen";
     }
-  s << "\\maudeRightBracket";
+  s << "\\yupielRightBracket";
 }
 
 void
@@ -870,43 +870,43 @@ VisibleModule::latexShowPolymorphAttributes(ostream& s, int index)
 {
   SymbolType st = getPolymorphType(index);
   if (st.hasFlag(SymbolType::CTOR))
-    s << "\\maudeSpace\\maudeKeyword{ctor}";
+    s << "\\yupielSpace\\yupielKeyword{ctor}";
   //
   //	Theory attributes.
   //
   if (st.hasFlag(SymbolType::ASSOC))
-    s << "\\maudeSpace\\maudeKeyword{assoc}";
+    s << "\\yupielSpace\\yupielKeyword{assoc}";
   if (st.hasFlag(SymbolType::COMM))
-    s << "\\maudeSpace\\maudeKeyword{comm}";
+    s << "\\yupielSpace\\yupielKeyword{comm}";
   if (st.hasFlag(SymbolType::LEFT_ID | SymbolType::RIGHT_ID))
     {
-      s << "\\maudeSpace";
+      s << "\\yupielSpace";
       if (!(st.hasFlag(SymbolType::LEFT_ID | SymbolType::COMM)))
-	s << "\\maudeKeyword{right}\\maudeSpace";
+	s << "\\yupielKeyword{right}\\yupielSpace";
       else if (!(st.hasFlag(SymbolType::RIGHT_ID | SymbolType::COMM)))
-	s << "\\maudeKeyword{left}\\maudeSpace";
-      s << "\\maudeKeyword{id:}\\maudeSpace";
+	s << "\\yupielKeyword{left}\\yupielSpace";
+      s << "\\yupielKeyword{id:}\\yupielSpace";
       Term* id = getPolymorphIdentity(index);
       if (id != 0)
 	latexPrettyPrint(s, id, true);  // we assume range kind is known
     }
   if (st.hasFlag(SymbolType::IDEM))
-    s << "\\maudeSpace\\maudeKeyword{idem}";
+    s << "\\yupielSpace\\yupielKeyword{idem}";
   if (st.hasFlag(SymbolType::ITER))
-    s << "\\maudeSpace\\maudeKeyword{iter}";
+    s << "\\yupielSpace\\yupielKeyword{iter}";
   if (st.hasFlag(SymbolType::PCONST))
-    s << "\\maudeSpace\\maudeKeyword{pconst}";
+    s << "\\yupielSpace\\yupielKeyword{pconst}";
   //
   //	Object-oriented attributes.
   //
   if (st.hasFlag(SymbolType::OBJECT))
-    s << "\\maudeSpace\\maudeKeyword{obj}";
+    s << "\\yupielSpace\\yupielKeyword{obj}";
   if (st.hasFlag(SymbolType::MESSAGE))
-    s << "\\maudeSpace\\maudeKeyword{msg}";
+    s << "\\yupielSpace\\yupielKeyword{msg}";
   if (st.hasFlag(SymbolType::PORTAL))
-    s << "\\maudeSpace\\maudeKeyword{portal}";
+    s << "\\yupielSpace\\yupielKeyword{portal}";
   if (st.hasFlag(SymbolType::CONFIG))
-    s << "\\maudeSpace\\maudeKeyword{config}";
+    s << "\\yupielSpace\\yupielKeyword{config}";
   //
   //	Semantic attributes.
   //
@@ -914,30 +914,30 @@ VisibleModule::latexShowPolymorphAttributes(ostream& s, int index)
   Index stratLen = strat.size();
   if (stratLen > 0)
     {
-      s << "\\maudeSpace\\maudeKeyword{strat}\\maudeSpace\\maudeLeftParen";
+      s << "\\yupielSpace\\yupielKeyword{strat}\\yupielSpace\\yupielLeftParen";
       for (int k = 0; k < stratLen; ++k)
 	{
-	  s << "\\maudeNumber{" << strat[k] << "}";
+	  s << "\\yupielNumber{" << strat[k] << "}";
 	  if (k + 1 < stratLen)
-	    s << "\\maudeSpace";
+	    s << "\\yupielSpace";
 	}
-      s << "\\maudeRightParen";
+      s << "\\yupielRightParen";
     }
   if (st.hasFlag(SymbolType::MEMO))
-    s << "\\maudeSpace\\maudeKeyword{memo}";
+    s << "\\yupielSpace\\yupielKeyword{memo}";
   if (st.hasFlag(SymbolType::FROZEN))
     {
-      s << "\\maudeSpace\\maudeKeyword{frozen}\\maudeSpace\\maudeLeftParen";
+      s << "\\yupielSpace\\yupielKeyword{frozen}\\yupielSpace\\yupielLeftParen";
       const NatSet& frozen = getPolymorphFrozen(index);
       const NatSet::const_iterator e = frozen.end();
       for (NatSet::const_iterator i = frozen.begin();;)
 	{
-	  s << "\\maudeNumber{" << *i + 1 << "}";
+	  s << "\\yupielNumber{" << *i + 1 << "}";
 	  if (++i == e)
 	    break;
-	  s << "\\maudeSpace";
+	  s << "\\yupielSpace";
 	}
-      s << "\\maudeRightParen";
+      s << "\\yupielRightParen";
     }
   //
   //	Syntactic attributes.
@@ -947,32 +947,32 @@ VisibleModule::latexShowPolymorphAttributes(ostream& s, int index)
   int gatherLength = gather.length();
   if (st.hasFlag(SymbolType::PREC | SymbolType::GATHER) || gatherLength > 0)
     {
-      s << "\\maudeSpace\\maudeKeyword{prec}\\maudeSpace\\maudeNumber{" << getPolymorphPrec(index) << "}";
+      s << "\\yupielSpace\\yupielKeyword{prec}\\yupielSpace\\yupielNumber{" << getPolymorphPrec(index) << "}";
       if (gatherLength > 0)
 	{
-	  s << "\\maudeSpace";
+	  s << "\\yupielSpace";
 	  latexPrintGather(s, gather);
 	}
     }
   if (st.hasFlag(SymbolType::FORMAT))
     {
-      s << "\\maudeSpace";
+      s << "\\yupielSpace";
       latexPrintFormat(s, getPolymorphFormat(index));
     }
   if (st.hasFlag(SymbolType::LATEX))
     {
-      s << "\\maudeSpace";
+      s << "\\yupielSpace";
       latexPrintLatexMacro(s, getPolymorphLatexMacro(index));
     }
   if (st.hasFlag(SymbolType::RPO))
-    s << "\\maudeSpace\\maudeKeyword{rpo}\\maudeSpace\\maudeNumber{" << getPolymorphRpo(index) << "}";
+    s << "\\yupielSpace\\yupielKeyword{rpo}\\yupielSpace\\yupielNumber{" << getPolymorphRpo(index) << "}";
   int metadata = getPolymorphMetadata(index);
   if (metadata != NONE)
-    s << "\\maudeSpace\\maudeKeyword{metadata}\\maudeSpace" << latexString(metadata);
+    s << "\\yupielSpace\\yupielKeyword{metadata}\\yupielSpace" << latexString(metadata);
 
   if (st.hasSpecial())
     {
-      s << "\\maudeSpace\\maudeKeyword{special}\\maudeSpace\\maudeLeftParen";
+      s << "\\yupielSpace\\yupielKeyword{special}\\yupielSpace\\yupielLeftParen";
       if (owner->getPrintFlag(Interpreter::PRINT_HOOKS))
 	{
 	  int purpose;
@@ -983,17 +983,17 @@ VisibleModule::latexShowPolymorphAttributes(ostream& s, int index)
 	    Vector<int> items;
 	    for (int i = 0; getPolymorphDataAttachment(index, i, purpose, items); ++i)
 	      {
-		s << "\\newline\\maudeKeyword{id-hook}\\maudeSpace" << "\\maudeSymbolic{" <<
+		s << "\\newline\\yupielKeyword{id-hook}\\yupielSpace" << "\\yupielSymbolic{" <<
 		  Token::latexName(purpose) << "}";
 		Index nrItems = items.size();
 		if (nrItems > 0)
 		  {
 		    for (Index j = 0; j < nrItems; ++j)
 		      {
-			s << ((j == 0) ? "\\maudeSpace\\maudeLeftParen" : "\\maudeSpace") << "\\maudeSymbolic{"
+			s << ((j == 0) ? "\\yupielSpace\\yupielLeftParen" : "\\yupielSpace") << "\\yupielSymbolic{"
 			  << Token::latexName(items[j]) << "}";
 		      }
-		    s << "\\maudeRightParen";
+		    s << "\\yupielRightParen";
 		  }
 		s << "\n";
 	      }
@@ -1008,22 +1008,22 @@ VisibleModule::latexShowPolymorphAttributes(ostream& s, int index)
 		int id = op->id();
 		const Vector<Sort*>& domainAndRange = op->getOpDeclarations()[0].getDomainAndRange();
 		int nrSorts = domainAndRange.length() - 1;
-		s << "\\newline\\maudeKeyword{op-hook}\\maudeSpace\\maudeSymbolic{" <<
-		  Token::latexName(purpose) << "}\\maudeSpace\\maudeLeftParen" <<
+		s << "\\newline\\yupielKeyword{op-hook}\\yupielSpace\\yupielSymbolic{" <<
+		  Token::latexName(purpose) << "}\\yupielSpace\\yupielLeftParen" <<
 		  (nrSorts == 0 ? latexConstant(id, this, Token::BARE_COLON) : latexPrettyOpName(id, Token::BARE_COLON)) <<
-		  "\\maudeSpace\\maudeHasSort\\maudeSpace";
+		  "\\yupielSpace\\yupielHasSort\\yupielSpace";
 		for (Index j = 0; j < nrSorts; ++j)
 		  {
 		    Sort* sort = domainAndRange[j];
 		    if (sort->index() == Sort::KIND)
 		      sort = sort->component()->sort(1);
-		    s << "\\maudeSort{" << Token::latexName(sort->id()) << "}\\maudeSpace";
+		    s << "\\yupielSort{" << Token::latexName(sort->id()) << "}\\yupielSpace";
 		  }
 		Sort* sort = domainAndRange[nrSorts];
 		if (sort->index() == Sort::KIND)
 		  sort = sort->component()->sort(1);
-		s << "\\maudePartialFunction\\maudeSpace\\maudeSort{" << Token::name(sort->id()) <<
-		  "}\\maudeRightParen\n";
+		s << "\\yupielPartialFunction\\yupielSpace\\yupielSort{" << Token::name(sort->id()) <<
+		  "}\\yupielRightParen\n";
 	      }
 	  }
 	  {
@@ -1033,16 +1033,16 @@ VisibleModule::latexShowPolymorphAttributes(ostream& s, int index)
 	    Term* term;
 	    for (int i = 0; getPolymorphTermAttachment(index, i, purpose, term); i++)
 	      {
-		s << "\\newline\\maudeKeyword{term-hook}\\maudeSpace" << "\\maudeSymbolic{" <<
-		  Token::latexName(purpose) << "}\\maudeSpace\\maudeLeftParen";
+		s << "\\newline\\yupielKeyword{term-hook}\\yupielSpace" << "\\yupielSymbolic{" <<
+		  Token::latexName(purpose) << "}\\yupielSpace\\yupielLeftParen";
 		latexPrettyPrint(s, term);
-		s << "\\maudeRightParen\n";
+		s << "\\yupielRightParen\n";
 	      }
 	  }
 	}
       else
-	s << "\\maudeEllipsis";
-      s << "\\maudeRightParen";
+	s << "\\yupielEllipsis";
+      s << "\\yupielRightParen";
     }
 }
 
@@ -1056,11 +1056,11 @@ VisibleModule::latexShowKinds(ostream& s) const
       s << sep << "\\par\\begin{longtable}[l]{rl}\n\\multicolumn{2}{@{}l}{" << latexType(c->sort(Sort::KIND));
       sep = "\\vspace{1.5ex}\n";
       if (c->errorFree())
-	s << "\\maudeSpace\\maudeNormal{(error free)}";
-      s << "\\maudePunctuation{:}}";
+	s << "\\yupielSpace\\yupielNormal{(error free)}";
+      s << "\\yupielPunctuation{:}}";
       int nrSorts = c->nrSorts();
       for (int j = 1; j < nrSorts; ++j)
-	s << "\\\\\n\\maudeBigIndent\\maudeNumber{" << j << "} & " << latexSort(c->sort(j)) << "";
+	s << "\\\\\n\\yupielBigIndent\\yupielNumber{" << j << "} & " << latexSort(c->sort(j)) << "";
       s << "\n\\end{longtable}\n";
     }
 }
@@ -1073,25 +1073,25 @@ VisibleModule::latexShowSummary(ostream& s)
   int nrProductions;
   getParserStats(nrNonterminals, nrTerminals, nrProductions);
 
-  s << "\\par\\maudeResponse{Grammar:}\n" <<
-    "\\par\\maudeBigIndent\\maudeNormal{nonterminals: }\\maudeNumber{" << nrNonterminals <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{terminals: }\\maudeNumber{" << nrTerminals <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{productions: }\\maudeNumber{" << nrProductions <<
+  s << "\\par\\yupielResponse{Grammar:}\n" <<
+    "\\par\\yupielBigIndent\\yupielNormal{nonterminals: }\\yupielNumber{" << nrNonterminals <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{terminals: }\\yupielNumber{" << nrTerminals <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{productions: }\\yupielNumber{" << nrProductions <<
     "}\\linebreak\n";
 
   Index nrKinds = getConnectedComponents().size();
 
-  s << "\\par\\maudeResponse{Term rewriting system:}\n" <<
-    "\\par\\maudeBigIndent\\maudeNormal{kinds: }\\maudeNumber{" << nrKinds <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{sorts: }\\maudeNumber{" << getSorts().size() - nrKinds <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{user symbols: }\\maudeNumber{" << getNrUserSymbols() <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{total symbols: }\\maudeNumber{" << getSymbols().size() <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{polymorphic operators: }\\maudeNumber{" << getNrPolymorphs() <<
+  s << "\\par\\yupielResponse{Term rewriting system:}\n" <<
+    "\\par\\yupielBigIndent\\yupielNormal{kinds: }\\yupielNumber{" << nrKinds <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{sorts: }\\yupielNumber{" << getSorts().size() - nrKinds <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{user symbols: }\\yupielNumber{" << getNrUserSymbols() <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{total symbols: }\\yupielNumber{" << getSymbols().size() <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{polymorphic operators: }\\yupielNumber{" << getNrPolymorphs() <<
     
-    "}\n\\par\\maudeBigIndent\\maudeNormal{membership axioms: }\\maudeNumber{" << getSortConstraints().size() <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{equations: }\\maudeNumber{" << getEquations().size() <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{rules: }\\maudeNumber{" << getRules().size() <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{strategies: }\\maudeNumber{" << getStrategies().size()  <<
-    "}\n\\par\\maudeBigIndent\\maudeNormal{strategy definitions: }\\maudeNumber{" << getStrategyDefinitions().size() <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{membership axioms: }\\yupielNumber{" << getSortConstraints().size() <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{equations: }\\yupielNumber{" << getEquations().size() <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{rules: }\\yupielNumber{" << getRules().size() <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{strategies: }\\yupielNumber{" << getStrategies().size()  <<
+    "}\n\\par\\yupielBigIndent\\yupielNormal{strategy definitions: }\\yupielNumber{" << getStrategyDefinitions().size() <<
     "}\n";
 }

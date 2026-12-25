@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2003 SRI International, Menlo Park, CA 94025, USA.
 
@@ -23,7 +23,7 @@
 //
 //	List of ANSI Escape sequences - used to generate branching
 //	code in various places. Format is
-//	  MACRO(Maude name, class Tty name)
+//	  MACRO(Yupiel name, class Tty name)
 //	We don't include reset because it is special.
 //
   MACRO('!', BRIGHT)

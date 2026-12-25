@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2020-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -273,7 +273,7 @@ ProcessManagerSymbol::createProcess(FreeDagNode* message,
 	    {
 	      argv[0] = fileName;
 	      //
-	      //	Replace Maude binary with file; on success failureReturnPipe[WRITE_END]
+	      //	Replace Yupiel binary with file; on success failureReturnPipe[WRITE_END]
 	      //	will be closed, enabling the parent to see our success.
 	      //
 	      (void) execvp(fileName, argv);

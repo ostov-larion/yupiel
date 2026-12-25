@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -121,7 +121,7 @@ VisibleModule::getOwner() const
 inline void
 VisibleModule::latexPrintViewName(ostream& s, View* view)
 {
-  s << "\\maudeView{" << Token::latexName(view->id()) << "}";
+  s << "\\yupielView{" << Token::latexName(view->id()) << "}";
 }
 
 #endif

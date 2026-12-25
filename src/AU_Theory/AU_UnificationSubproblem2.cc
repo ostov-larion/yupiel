@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2021 SRI International, Menlo Park, CA 94025, USA.
 
@@ -503,7 +503,7 @@ AU_UnificationSubproblem2::buildSolution(UnificationContext& solution,
 {
   //
   //	Not all fresh variables created by the word system need appear in the final solution; some
-  //	may have been eliminated by being assigned to. So we created Maude fresh variables
+  //	may have been eliminated by being assigned to. So we created Yupiel fresh variables
   //	for them on demand.
   //
   int nrFreshVariables = wordSystem->getNrVariables();
@@ -550,7 +550,7 @@ AU_UnificationSubproblem2::buildSolution(UnificationContext& solution,
 	continue;  // no point unifying a variable with itself
       bool inTheory = true;
        //
-      //	Convert abstract assignment to Maude dag.
+      //	Convert abstract assignment to Yupiel dag.
       //
       DagNode* d;
       const WordSystem::Word& value = wordSystem->getAssignment(i);

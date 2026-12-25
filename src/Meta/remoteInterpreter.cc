@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2020-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -135,7 +135,7 @@ InterpreterManagerSymbol::createRemoteInterpreter(FreeDagNode* originalMessage,
   //
   fflush(nullptr);
   //
-  //	Fork a new Maude interpreter.
+  //	Fork a new Yupiel interpreter.
   //
   pid_t pid = fork();
   if (pid == -1)

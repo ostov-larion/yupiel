@@ -5,12 +5,12 @@ TESTS = \
 	parameterization \
 	searchUsing
 
-MAUDE_FILES = \
-	metalevel.maude \
-	modules.maude \
-	srewrite.maude \
-	parameterization.maude \
-	searchUsing.maude
+YUPIEL_FILES = \
+	metalevel.ypl \
+	modules.ypl \
+	srewrite.ypl \
+	parameterization.ypl \
+	searchUsing.ypl
 
 
 RESULT_FILES = \
@@ -20,4 +20,4 @@ RESULT_FILES = \
 	parameterization.expected \
 	searchUsing.expected
 
-EXTRA_DIST = $(TESTS) $(MAUDE_FILES) $(RESULT_FILES)
+EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

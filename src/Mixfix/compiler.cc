@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2023 SRI International, Menlo Park, CA 94025, USA.
 
@@ -74,7 +74,7 @@ Compiler::makeBaseName()
       const char* tmpDir = getenv("TMPDIR");
       if (tmpDir == 0)
 	tmpDir = (access("/usr/tmp", W_OK) == 0) ? "/usr/tmp" : "/tmp";
-      buffer << tmpDir << "/maude" << getpid();
+      buffer << tmpDir << "/yupiel" << getpid();
       baseName = buffer.str();  // deep copy
     }
   return baseName;
@@ -162,12 +162,12 @@ Compiler::fullCompile(SyntacticPreModule* module, bool countRewrites)
 #endif
 
   string cmd("g++-3.2 ");
-  const char* optFlags = getenv("MAUDE_GCC_FLAGS");
+  const char* optFlags = getenv("YUPIEL_GCC_FLAGS");
   if (optFlags == 0)
     optFlags = defaultOptFlags;
   cmd += optFlags;
 
-  if (const char* incDir = getenv("MAUDE_INCLUDE"))
+  if (const char* incDir = getenv("YUPIEL_INCLUDE"))
     {
       cmd += " -I";
       cmd += incDir;
@@ -175,7 +175,7 @@ Compiler::fullCompile(SyntacticPreModule* module, bool countRewrites)
   else
     return false;
 
-  if (const char* libDir = getenv("MAUDE_RUNTIME"))
+  if (const char* libDir = getenv("YUPIEL_RUNTIME"))
     {
       cmd += " -L";
       cmd += libDir;

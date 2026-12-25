@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 2017-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -28,7 +28,7 @@
 //	  Joop M. I. M. Leo, A general context-free parsing algorithm running in linear
 //	  time on every LR(k) grammar without using lookahead, Theoretical Computer Science,
 //	  83:165-176, 1991.
-//	to handle the prec/gather and bubble extensions needed by Maude.
+//	to handle the prec/gather and bubble extensions needed by Yupiel.
 //
 #ifndef _parser_hh_
 #define _parser_hh_

@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -1210,25 +1210,25 @@ View::latexViewExpression(bool parameterBrackets) const
       //	We're an instantiation of a view.
       //
       string result = baseView->latexViewExpression(parameterBrackets);
-      const char* sep = "\\maudeLeftBrace";
+      const char* sep = "\\yupielLeftBrace";
       for (const Argument* a : savedArguments)
 	{
 	  result += sep;
-	  sep = "\\maudeComma\\maudeSpace";
+	  sep = "\\yupielComma\\yupielSpace";
 	  if (const View* v = dynamic_cast<const View*>(a))
 	    result += v->latexViewExpression(parameterBrackets);
 	  else if (const Parameter* p = dynamic_cast<const Parameter*>(a))
 	    {
 	      if (parameterBrackets)
-		result += "\\maudeLeftBracket";
-	      result += "\\maudeParameter{";
+		result += "\\yupielLeftBracket";
+	      result += "\\yupielParameter{";
 	      result += Token::latexName(p->id());
 	      result += "}";
 	      if (parameterBrackets)
-		result += "\\maudeRightBracket";
+		result += "\\yupielRightBracket";
 	    }
 	}
-      result += "\\maudeRightBrace";
+      result += "\\yupielRightBrace";
       return result;
     }
   if (transformModule != nullptr)
@@ -1236,7 +1236,7 @@ View::latexViewExpression(bool parameterBrackets) const
       //
       //	We're a transformed view.
       //
-      string result("\\maudeModule{");
+      string result("\\yupielModule{");
       result += Token::latexName(transformModule->id());
       result += "}";
       //
@@ -1244,52 +1244,52 @@ View::latexViewExpression(bool parameterBrackets) const
       //
       if (!inputModules.empty())
 	{
-	  const char* sep = "\\maudeLeftBracket ";
+	  const char* sep = "\\yupielLeftBracket ";
 	  for (const ImportModule* m : inputModules)
 	    {
 	      result += sep;
 	      result += m->latexModuleExpression(parameterBrackets);
-	      sep = "\\maudeComma ";
+	      sep = "\\yupielComma ";
 	    }
-	  result += "\\maudeRightBracket";
+	  result += "\\yupielRightBracket";
 	}
       //
       //	Options.
       //
       if (!transformOptions.empty() || inputModules.empty())
 	{
-	  result += "\\maudeLeftParen";
+	  result += "\\yupielLeftParen";
 	  const char* sep = "";
 	  for (int a : transformOptions)
 	    {
 	      result += sep;
-	      result += "\\maudeQid{";
+	      result += "\\yupielQid{";
 	      result += Token::latexName(a);
 	      result += "}";
-	      sep = "\\maudeSpace";
+	      sep = "\\yupielSpace";
 	    }
-	  result +=  "\\maudeRightParen";
+	  result +=  "\\yupielRightParen";
 	}
       //
       //	Input views.
       //
       if (!inputViews.empty())
 	{
-	  const char* sep = "\\maudeLeftBracket ";
+	  const char* sep = "\\yupielLeftBracket ";
 	  for (const View* v : inputViews)
 	    {
 	      result += sep;
 	      result += v->latexViewExpression(parameterBrackets);
-	      sep = "\\maudeComma ";
+	      sep = "\\yupielComma ";
 	      }
-	  result += "\\maudeRightBracket";
+	  result += "\\yupielRightBracket";
 	}
       return result;
     }
   //
   //	Regular view.
   //
-  string result = "\\maudeView{";
+  string result = "\\yupielView{";
   result += Token::latexName(id());
   result += "}";
   return result;

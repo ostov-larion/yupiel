@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2014 SRI International, Menlo Park, CA 94025, USA.
 
@@ -21,7 +21,7 @@
 */
 
 //
-//      Serves to bind SMT notions to Maude sorts and operators.
+//      Serves to bind SMT notions to Yupiel sorts and operators.
 //
 #ifndef _SMT_Info_hh_
 #define _SMT_Info_hh_
@@ -52,12 +52,12 @@ public:
  
 private:
   //
-  //	We keep track of which Maude sort corresponds to which SMT type
+  //	We keep track of which Yupiel sort corresponds to which SMT type
   //	by mapping the index of the sort within its module to our enum.
   //
   typedef map<int, SMT_Type> SortIndexToSMT_TypeMap;
   //
-  //	We keep track of Maude symbols that correspond to equality
+  //	We keep track of Yupiel symbols that correspond to equality
   //	operators on various kinds by mapping the index of the kind
   //	within  its module to the symbol pointer.
   //

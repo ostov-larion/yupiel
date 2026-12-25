@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 interpreter.
+    This file is part of the Yupiel 3 interpreter.
 
     Copyright 1997-2026 SRI International, Menlo Park, CA 94025, USA.
 
@@ -225,7 +225,7 @@ IO_Manager::getInput(char* buf, size_t maxSize, FILE* stream)
   //
   //	Read from stdin without using tecla.
   //	It's important that we only read a line at a time from stdin,
-  //	now that we allow Maude programs to read from stdin. Otherwise
+  //	now that we allow Yupiel programs to read from stdin. Otherwise
   //	characters past \n could be buffered by the lexer.
   //
   if (usePromptsAnyway)

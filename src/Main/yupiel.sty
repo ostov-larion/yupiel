@@ -1,0 +1,231 @@
+%
+%    This file is part of the Yupiel 3 interpreter.
+%
+%    Copyright 2023-2024 SRI International, Menlo Park, CA 94025, USA.
+%
+%    This program is free software; you can redistribute it and/or modify
+%    it under the terms of the GNU General Public License as published by
+%    the Free Software Foundation; either version 2 of the License, or
+%    (at your option) any later version.
+%
+%    This program is distributed in the hope that it will be useful,
+%    but WITHOUT ANY WARRANTY; without even the implied warranty of
+%    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+%    GNU General Public License for more details.
+%
+%    You should have received a copy of the GNU General Public License
+%    along with this program; if not, write to the Free Software
+%    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307, USA.
+%
+%	LaTeX package for use with the -latex-log= feature.
+%	Version 3.5.
+%
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{yupiel}[2024/04/12 Package for Yupiel logs]
+\RequirePackage{amssymb,extarrows,longtable,tabto,xcolor,verbatim,alltt,seqsplit}
+\RequirePackage[T1]{fontenc}
+%
+%	Spacing
+%
+\newcommand{\yupielIndent}{\hspace*{1em}}  % for module contents
+\newcommand{\yupielBigIndent}{\hspace*{3em}}  % for data in show
+\newcommand{\yupielBannerIndent}{\hspace*{5em}}  % for banner
+\newcommand{\yupielInterwordSpace}{\hspace{0.4em}}
+\newcommand{\yupielTinySpace}{\hspace{0.15em}}
+\newcommand{\yupielBigSpace}{\hspace{0.6em}}
+\newcommand{\yupielHardSpace}{\hspace*{0.5em}} % doesn't disappear at the start of a new line
+\newcommand{\yupielAllowLineBreak}{\linebreak[0]}
+\newcommand{\yupielShowSpace}{\vspace{1ex}} % space between a show command and the thing shown
+%
+%	To get a newline that is not indented we actually start a new paragraph, which means we
+%	need to drop out of math mode and use {} to protect from double dollar signs.
+%
+\newcommand{\yupielNewline}{\)\par\(}
+%
+%	Font choices.
+%
+%	Keywords are in bold consistent with usual programming language conventions.
+%
+\newcommand{\yupielKeyword}[1]{\textbf{#1}}
+%
+%	Language punctuation is also in bold to match keywords.
+%
+\newcommand{\yupielPunctuation}[1]{\textbf{#1}}
+%
+%	Yupiel responses are currently printed in bold to match keywords.
+%
+\newcommand{\yupielResponse}[1]{\textbf{#1}}
+%
+%	Modules (including theories) and views are typeset in the document's normal font
+%	but at reduced size since these names are often all capital.
+%
+\newcommand{\yupielModule}[1]{\textnormal{\small #1}}
+\newcommand{\yupielView}[1]{\textnormal{\small #1}}
+%
+%	Sorts can contain all kinds of symbols and so the root name of a sort uses sans serif.
+%
+\newcommand{\yupielSort}[1]{\textsf{#1}}
+%
+%	Parameters match sort names because they can appear in unstructured sort names such as X$Elt
+%
+\newcommand{\yupielParameter}[1]{\textsf{#1}}
+%
+%	Strings, quoted identifiers and labels can contain all kinds of symbols and so use typewritter.
+%
+\newcommand{\yupielString}[1]{\texttt{#1}}
+\newcommand{\yupielQid}[1]{\texttt{#1}}
+%
+%	Getting \seqsplit to work with the typewritter font is tricky - we need to drop out of math mode to
+%	to use \texttt{} and then jump back into math mode, but account for the possibility that the
+%	we may be following or followed by a dollar sign. Thus we can't nest inside {}.
+%	Using \text{} or \mbox{} seems to disable \seqsplit{}.
+%
+\newcommand{\yupielBigString}[1]{\)\texttt{\seqsplit{#1}}\(}
+\newcommand{\yupielBigQid}[1]{\)\texttt{\seqsplit{#1}}\(}
+
+\newcommand{\yupielLabel}[1]{\texttt{#1}}
+\newcommand{\yupielPrefixLabel}[1]{[\texttt{#1}]\yupielInterwordSpace :}
+%
+%	Numbers are just printed with the math mode default.
+%
+\newcommand{\yupielNumber}[1]{#1}
+%
+%	Very large numbers use seqsplit to allow them to be broken anywhere.
+%
+\newcommand{\yupielBigNumber}[1]{\seqsplit{#1}}
+%
+%	Normal mode is used for things like the contents of gather attributes and format attributes.
+%
+\newcommand{\yupielNormal}[1]{\textnormal{#1}}
+%
+%	Single character operator names use the math mode default, if they are alphabetical or
+%	  + - * / < > . ; : | ! ? [ ] ( ) { } & % $ # _
+%
+\newcommand{\yupielSingleChar}[1]{#1}
+%
+%	Fancy symbols can only be printed in a limited number of fonts.
+%	In particular, italic \ looks like | and italic | looks like /
+%	Also italic $ looks ugly. So we typeset operator names containing fancy
+%	symbols using sans serif.
+%
+\newcommand{\yupielSymbolic}[1]{\textsf{#1}}
+%
+%	Multi-character alpha-numeric operator names use regular italic because math italic has weird spacing.
+%
+\newcommand{\yupielIdentifier}[1]{\textit{#1}}
+%
+%	An symbol with the iter attribute has a base name and a number of nested iterations.
+%
+\newcommand{\yupielIter}[2]{{#1}^{\yupielNumber{#2}}}
+%
+%	An unparsed token that could be anything.
+%
+\newcommand{\yupielRaw}[1]{\texttt{#1}}
+\newcommand{\yupielBigRaw}[1]{\)\texttt{\seqsplit{#1}}\(}
+%
+%	Catch all for rare output - use typewritter.
+%
+\newcommand{\yupielMisc}[1]{\texttt{#1}}
+%
+%	Character choices.
+%
+\newcommand{\yupielLeftParen}{(}
+\newcommand{\yupielRightParen}{)}
+\newcommand{\yupielLeftBracket}{[}
+\newcommand{\yupielRightBracket}{]}
+\newcommand{\yupielLeftBrace}{\{}
+\newcommand{\yupielRightBrace}{\}}
+\newcommand{\yupielSingleQuote}{\textquotesingle}
+\newcommand{\yupielBackquote}{\textasciigrave}
+\newcommand{\yupielFunction}{\rightarrow}  % for op decls
+\newcommand{\yupielRenaming}{\;\raisebox{-.5ex}{*}\;}  % module renaming
+\newcommand{\yupielSummation}{\,+\,}  % module summation
+\newcommand{\yupielPartialFunction}{\rightsquigarrow}  % for partial op decls
+\newcommand{\yupielConjunction}{\,\wedge\,}  % for conjunctions in conditions
+\newcommand{\yupielDisjunction}{\,\vee\,}  % for disjunctions in search
+\newcommand{\yupielHasSort}{\,:\,}  % for op, variable decls, mbs and sort test condition fragments
+\newcommand{\yupielVariableColon}{\textnormal{:}}  % for forming var:sort names
+\newcommand{\yupielEquals}{\,=\,}  % for eqs and equality condition fragments
+\newcommand{\yupielRewritesTo}{\,\Rightarrow\,}  % for rls and rewrite condition fragments
+\newcommand{\yupielAssign}{\,:=\,}  % for match condition fragments
+\newcommand{\yupielParameterColon}{\,::\,}  % for forming parameter :: theory pairs
+\newcommand{\yupielLessThan}{<}  % for subsorts
+\newcommand{\yupielComma}{,\yupielTinySpace\yupielAllowLineBreak}  % to separate parameters and function arguments
+\newcommand{\yupielEndStatement}{\yupielInterwordSpace\yupielPunctuation{.}}  % include space and try to avoid preceeding linebreak
+\newcommand{\yupielEndCommand}{\yupielInterwordSpace\yupielPunctuation{.}}  % include space and try to avoid preceeding linebreak
+\newcommand{\yupielDisambigDot}{.}  % for (<term>).<sort>
+\newcommand{\yupielMatch}{\,\leq^?\,}
+\newcommand{\yupielUnify}{\,=^?\,}
+\newcommand{\yupielPipe}{\mid}
+\newcommand{\yupielTilde}{\raisebox{-.65ex}{\textasciitilde}}
+\newcommand{\yupielConstantDecl}{\,:\yupielInterwordSpace\rightarrow} % needed to get the spacing right
+\newcommand{\yupielEllipsis}{\ldots}
+%
+%	Strategy language.
+%
+\newcommand{\yupielStratAt}{\yupielInterwordSpace\, @\yupielInterwordSpace\,}
+\newcommand{\yupielStratAssign}{\,\leftarrow\,}
+\newcommand{\yupielStratConcat}{\yupielInterwordSpace;\yupielInterwordSpace}
+\newcommand{\yupielStratStar}{*}
+\newcommand{\yupielStratPlus}{+}
+\newcommand{\yupielStratQuery}{\yupielInterwordSpace ?\yupielInterwordSpace}
+\newcommand{\yupielStratColon}{:}
+\newcommand{\yupielStratBang}{!}
+\newcommand{\yupielStratUnion}{\mid}
+%
+%	Search
+%
+\newcommand{\yupielOneStep}{\,\Rightarrow^1}
+\newcommand{\yupielAtLeastOneStep}{\,\Rightarrow^+}
+\newcommand{\yupielAnySteps}{\,\Rightarrow^*}
+\newcommand{\yupielToNormalForm}{\,\Rightarrow^!}
+\newcommand{\yupielToBranch}{\,\Rightarrow^\#}
+\newcommand{\yupielIsAssigned}{\,\longrightarrow\,}
+\newcommand{\yupielPathLeft}{\xlongequal{\hspace*{2em}}\hspace*{-0.48em}[\yupielInterwordSpace}
+\newcommand{\yupielPathRight}{\yupielInterwordSpace]\hspace*{-0.48em}\xLongrightarrow{\hspace*{2em}}}
+\newcommand{\yupielPathWithLabel}[1]{-\hspace*{-0.48em}-\hspace*{-0.48em}-\hspace*{-0.48em}-\hspace*{-0.45em}-\hspace*{0.2em}#1\hspace*{-0.05em}\xlongrightarrow{\hspace*{2em}}}
+\newcommand{\yupielPathWithoutLabel}{\xlongrightarrow{\hspace*{4em}}}
+\newcommand{\yupielArcArrow}{\Longrightarrow}
+%
+%	Line breaking.
+%
+\newcommand{\yupielSpace}{\yupielInterwordSpace\linebreak[0]}  % normally a space is a preferred place for a linebreak
+\newcommand{\yupielAllowBreak}{\linebreak[0]}
+%
+%	Environments.
+%
+\newenvironment{yupielBanner}{\begin{flushleft}\begin{alltt}}{\end{alltt}\end{flushleft}}
+%
+%	\hangindent=	sets the indentation of the hanging paragraph
+%	\handafter=	sets how many non-indented lines before hangindent is used
+%	\parskip=	sets how much vertical space to leave between paragraphs
+%
+\newenvironment{yupielShowParagraph}{\begin{flushleft}\hangindent=2em\hangafter=1\parskip=0pt}{\end{flushleft}}
+\newenvironment{yupielResultParagraph}{\begin{flushleft}\hangindent=2em\hangafter=1\parskip=0pt}{\end{flushleft}}
+%
+%	Use ASCII sequences in place of math symbols.
+%
+\DeclareOption{ASCII}{
+  \renewcommand{\yupielIter}[2]{#1\textasciicircum #2}
+  \renewcommand{\yupielFunction}{\yupielBigSpace\textnormal{-->}\yupielBigSpace}
+  \renewcommand{\yupielPartialFunction}{\textnormal{\yupielTilde >}\yupielBigSpace}
+  \renewcommand{\yupielConstantDecl}{\yupielInterwordSpace :\yupielInterwordSpace\textnormal{-->}\yupielBigSpace} % needed to get the spacing right
+  \renewcommand{\yupielConjunction}{\yupielBigSpace/\backslash\yupielBigSpace}
+  \renewcommand{\yupielDisjunction}{\yupielBigSpace\backslash/\yupielBigSpace}
+  \renewcommand{\yupielRewritesTo}{\yupielBigSpace\textnormal{=>}\yupielBigSpace}
+  \renewcommand{\yupielMatch}{\,\textnormal{<=?}\,}
+  \renewcommand{\yupielUnify}{\,\textnormal{=?}\,}
+  \renewcommand{\yupielStratAssign}{\,\textnormal{<--},}
+  \renewcommand{\yupielOneStep}{\yupielBigSpace\textnormal{=>1}\yupielBigSpace}
+  \renewcommand{\yupielAtLeastOneStep}{\yupielBigSpace\textnormal{=>+}\yupielBigSpace}
+  \renewcommand{\yupielAnySteps}{\yupielBigSpace\textnormal{=>*}\yupielBigSpace}
+  \renewcommand{\yupielToNormalForm}{\yupielBigSpace\textnormal{=>!}\yupielBigSpace}
+  \renewcommand{\yupielToBranch}{\yupielBigSpace\textnormal{=>\#}\yupielBigSpace}
+  \renewcommand{\yupielIsAssigned}{\yupielBigSpace\textnormal{--\,-->}\yupielBigSpace}
+  \renewcommand{\yupielPathLeft}{\textnormal{===[}\yupielBigSpace}
+  \renewcommand{\yupielPathRight}{\yupielBigSpace\textnormal{]===>}}
+  \renewcommand{\yupielPathWithLabel}[1]{\textnormal{--\,--\,--}\yupielBigSpace#1\yupielBigSpace\textnormal{--\,--\,-->}}
+  \renewcommand{\yupielPathWithoutLabel}{\textnormal{--\,--\,--\,--\,--\,-->}}
+  \renewcommand{\yupielArcArrow}{\yupielBigSpace\textnormal{===>}\yupielBigSpace}
+}
+\ProcessOptions\relax

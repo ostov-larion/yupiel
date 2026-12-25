@@ -1,6 +1,6 @@
 /*
 
-    This file is part of the Maude 3 strategy-aware model checker.
+    This file is part of the Yupiel 3 strategy-aware model checker.
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
