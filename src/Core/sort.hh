@@ -21,7 +21,12 @@
 */
 
 //
-//	Class for sorts
+//	Class for sorts (now integrated with HoTT type system)
+//
+//	In the HoTT interpretation:
+//	- Sorts correspond to types in a universe
+//	- The subsort relation corresponds to type coercions
+//	- Connected components represent types that can be compared
 //
 #ifndef _sort_hh_
 #define _sort_hh_
@@ -31,6 +36,9 @@
 #include "natSet.hh"
 #include "connectedComponent.hh"
 #include "fullCompiler.hh"
+
+// Forward declaration for HoTT integration
+class HoTTType;
 
 class Sort : public NamedEntity, public LineNumber, public ModuleItem
 {
@@ -46,6 +54,19 @@ public:
     };
 
   Sort(int id);
+
+  //
+  //	HoTT integration: link to HoTT type
+  //
+  void setHoTTType(HoTTType* hottType);
+  HoTTType* getHoTTType() const;
+  bool hasHoTTType() const;
+
+  //
+  //	Universe level (for HoTT type system)
+  //
+  int getUniverseLevel() const;
+  void setUniverseLevel(int level);
 
   void insertSubsort(Sort* subsort);
   int index() const;
@@ -88,6 +109,12 @@ private:
   Vector<Sort*> subsorts;
   Vector<Sort*> supersorts;
   NatSet leqSorts;
+  
+  //
+  //	HoTT type system integration
+  //
+  HoTTType* hottType_;  // Corresponding HoTT type (may be null)
+  int universeLevel_;   // Universe level for this sort (default 0)
 };
 
 inline int
@@ -163,6 +190,36 @@ inline bool
 leq(const Sort* sort1, int index2)
 {
   return leq(sort1->sortIndex, sort1->sortComponent->sort(index2));
+}
+
+inline void
+Sort::setHoTTType(HoTTType* hottType)
+{
+  hottType_ = hottType;
+}
+
+inline HoTTType*
+Sort::getHoTTType() const
+{
+  return hottType_;
+}
+
+inline bool
+Sort::hasHoTTType() const
+{
+  return hottType_ != nullptr;
+}
+
+inline int
+Sort::getUniverseLevel() const
+{
+  return universeLevel_;
+}
+
+inline void
+Sort::setUniverseLevel(int level)
+{
+  universeLevel_ = level;
 }
 
 //

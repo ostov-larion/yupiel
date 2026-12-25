@@ -96,4 +96,15 @@ class StackMachineRhsCompiler;
 class ReturnInstruction;
 class NullInstruction;
 
+//
+//	HoTT type system forward declarations
+//
+class HoTTType;
+class Universe;
+class PiType;
+class SigmaType;
+class IdType;
+class HoTTContext;
+class HigherInductiveType;
+
 #endif

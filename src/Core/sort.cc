@@ -44,6 +44,8 @@ Sort::Sort(int id)
   : NamedEntity(id)
 {
   sortComponent = 0;
+  hottType_ = nullptr;
+  universeLevel_ = 0;  // Default universe level: Type_0
 }
 
 void

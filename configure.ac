@@ -384,6 +384,7 @@ AC_CONFIG_FILES([Makefile
 		 src/Temporal/Makefile
 		 src/Interface/Makefile
 		 src/Core/Makefile
+		 src/HoTT/Makefile
 		 src/Variable/Makefile
 		 src/NA_Theory/Makefile
 		 src/ACU_Persistent/Makefile

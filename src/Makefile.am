@@ -4,6 +4,7 @@ SUBDIRS = \
 	Temporal \
 	Interface \
 	Core \
+	HoTT \
 	Variable \
 	NA_Theory \
 	ACU_Persistent \
