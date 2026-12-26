@@ -94,7 +94,13 @@ Equation::preprocess()
 {
   PreEquation::preprocess();
   rhs->symbol()->fillInSortInfo(rhs);
-  Assert(getLhs()->getComponent() == rhs->getComponent(),
+  //
+  //	Yupiel: sides may also live in different components when
+  //	one of them has universe sort (every sort is below it by
+  //	the leq() convention), e.g. eq head(cons(true, XS)) = true.
+  //
+  Assert(getLhs()->getComponent() == rhs->getComponent() ||
+	 getLhs()->getSort()->isUniverseTop() || rhs->getSort()->isUniverseTop(),
 	 "connected component clash");
 }
 

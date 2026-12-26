@@ -1,0 +1,30 @@
+==========================================
+reduce in CONVERSION : head(two(5, 6)) .
+rewrites: 2
+result NzNat: 5
+==========================================
+reduce in CONVERSION : length(two(5, 6)) .
+rewrites: 4
+result NzNat: 2
+==========================================
+reduce in CONVERSION : length(cast(cons(7, cons(8, nil)))) .
+rewrites: 4
+result NzNat: 2
+==========================================
+reduce in CONVERSION : length(nil) .
+rewrites: 1
+result Zero: 0
+==========================================
+reduce in CONVERSION : head(cons(9, nil)) .
+rewrites: 1
+result NzNat: 9
+Warning: <standard input>, line 83 (fmod CONVERSION-NEG): index argument b is
+    not a Nat index, but sort family Vec2 expects an argument of type Nat.
+Warning: <standard input>, line 84 (fmod CONVERSION-NEG): index argument x does
+    not have the element type Nat expected by sort family Id.
+Warning: <standard input>, line 85 (fmod CONVERSION-NEG): index argument B has
+    universe level 1, but sort family Vec2 expects a Type argument.
+Warning: <standard input>, line 79 (fmod CONVERSION-NEG): this module contains
+    one or more errors that could not be patched up and thus it cannot be used
+    or imported.
+Bye.

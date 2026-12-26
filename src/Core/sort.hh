@@ -88,7 +88,6 @@ public:
   //	for use by ConnectedComponent only
   //
   void registerConnectedSorts(ConnectedComponent* component);
-  void resetComponent();	// for Module::recomputeConnectedComponents()
   void processSubsorts();
   void computeLeqSorts();
 
@@ -115,9 +114,11 @@ private:
   int familyResultLevel_;
   //
   //	Universe carrier sort (Type0, Type1, ...): marked when
-  //	lowered as the sort of a type-variable element argument,
-  //	so every sort becomes its subsort (see
-  //	SyntacticPreModule::insertUniverseTopEdges()).
+  //	lowered as the sort of a type-variable element argument.
+  //	Every sort counts as below it by convention (see leq()
+  //	and Sort::fastGeq() above); the sort graph itself is
+  //	untouched, so connected components stay as declared and
+  //	component based overload discrimination keeps working.
   //
   bool universeTop_;
 };
@@ -217,6 +218,8 @@ Sort::fastGeq(int index) const
   //	result if (fastTest - 1) <= NatSet::smallIntBound
   //
   Assert(index != Sort::SORT_UNKNOWN, "unknown sort");
+  if (universeTop_)
+    return true;  // Yupiel: every sort is <= a universe sort (see leq() below)
   return (index >= fastTest) ? true : leqSorts.containsSmall(index);
 }
 
@@ -229,6 +232,8 @@ Sort::fastGeqSufficient() const
 inline bool
 leq(const Sort* sort1, const Sort* sort2)
 {
+  if (sort2->isUniverseTop())
+    return true;  // Yupiel: every sort is <= a universe sort
   return sort2->leqSorts.contains(sort1->sortIndex);
 }
 
@@ -236,6 +241,8 @@ inline bool
 leq(int index1, const Sort* sort2)
 {
   Assert(index1 != Sort::SORT_UNKNOWN, "unknown sort");
+  if (sort2->isUniverseTop())
+    return true;  // Yupiel: every sort is <= a universe sort
   if (index1 >= sort2->fastTest)
     return true;
   return sort2->leqSorts.contains(index1);

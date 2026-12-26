@@ -1,0 +1,27 @@
+==========================================
+reduce in TERMCHECK : head(two(5, 6)) .
+rewrites: 2
+result NzNat: 5
+==========================================
+reduce in TERMCHECK : length(cast(cons(7, cons(8, nil)))) .
+rewrites: 4
+result NzNat: 2
+==========================================
+reduce in TERMCHECK : length(pred(two(9, 10))) .
+rewrites: 4
+result NzNat: 1
+==========================================
+reduce in TERMCHECK : length(wrap2(cons(1, nil))) .
+rewrites: 4
+result NzNat: 2
+==========================================
+reduce in TERMCHECK : head(tail(two(5, 6))) .
+rewrites: 3
+result NzNat: 6
+Warning: <standard input>, line 74 (fmod TERMCHECK-NEG): statement type
+    mismatch: the left-hand side has type A but the right-hand side has type
+    Vec2{A,n}.
+Warning: <standard input>, line 76 (fmod TERMCHECK-NEG): statement type
+    mismatch: the left-hand side has type Vec2{A,n+1} but the right-hand side
+    has type Vec2{A,0}.
+Bye.

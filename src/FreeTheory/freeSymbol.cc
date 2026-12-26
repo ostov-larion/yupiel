@@ -602,7 +602,7 @@ FreeSymbol::computeBaseSort(DagNode* subject)
 #endif
       Assert(t != Sort::SORT_UNKNOWN, "unknown sort encountered for arg " << i
 	     << " subject = " << subject);
-      state = traverse(state, t);
+      state = traverse(state, diagramSortIndex(i, t, args[i]->symbol()->rangeComponent()));
     }
   subject->setSortIndex(state);
 }

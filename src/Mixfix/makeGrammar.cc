@@ -1117,6 +1117,44 @@ MixfixModule::makeComponentProductions()
       parser->insertProduction(ASSIGN_PAIR, rhsPair, 0, gatherAnyAny);
       rhsPair[1] = arrow;
       parser->insertProduction(ARROW_PAIR, rhsPair, 0, gatherAnyAny);
+      //
+      //	Yupiel dependent types: a universe component (one
+      //	containing a Type<lvl> sort) also pairs with every
+      //	other component, so an equation or rule whose sides
+      //	have universe sort and concrete sort can parse, e.g.
+      //	  eq head(cons(true, XS)) = true .
+      //	otherwise the same-component pairs above reject it.
+      //
+      {
+        bool universeComponent = false;
+        for (int j = Sort::FIRST_USER_SORT; j < component->nrSorts(); ++j)
+          if (component->sort(j)->isUniverseTop())
+            { universeComponent = true; break; }
+        if (universeComponent)
+          {
+            for (Index j = 0; j < nrComponents; ++j)
+              if (j != i)
+                {
+                  int otherNt = nonTerminal(j, TERM_TYPE);
+                  rhsPair[0] = termNt;
+                  rhsPair[2] = otherNt;
+                  rhsPair[1] = equals;
+                  parser->insertProduction(EQUALITY_PAIR, rhsPair, 0, gatherAnyAny);
+                  rhsPair[1] = assign;
+                  parser->insertProduction(ASSIGN_PAIR, rhsPair, 0, gatherAnyAny);
+                  rhsPair[1] = arrow;
+                  parser->insertProduction(ARROW_PAIR, rhsPair, 0, gatherAnyAny);
+                  rhsPair[0] = otherNt;
+                  rhsPair[2] = termNt;
+                  rhsPair[1] = equals;
+                  parser->insertProduction(EQUALITY_PAIR, rhsPair, 0, gatherAnyAny);
+                  rhsPair[1] = assign;
+                  parser->insertProduction(ASSIGN_PAIR, rhsPair, 0, gatherAnyAny);
+                  rhsPair[1] = arrow;
+                  parser->insertProduction(ARROW_PAIR, rhsPair, 0, gatherAnyAny);
+                }
+          }
+      }
       if (parser->isComplex())
 	{
 	  //
@@ -1328,6 +1366,33 @@ MixfixModule::makeSymbolProductions()
 	    }
 	  parser->insertProduction(rangeNt, rhs, 0, gather, MixfixParser::MAKE_TERM, i);
 	  //
+		//	Yupiel dependent types: an argument of universe sort
+		//	(Type<lvl>) accepts a term from any connected component
+		//	(every sort is below Type<lvl> by the leq() convention),
+		//	so duplicate this production with such a slot filled by
+		//	each other component's term nonterminal.
+		//
+		if (!(symbol->getOpDeclarations().isNull()))
+		  {
+		    const Vector<Sort*>& dr = symbol->getOpDeclarations()[0].getDomainAndRange();
+		    int nrComponents = getConnectedComponents().length();
+		    if (isStrategic())
+		      --nrComponents;  // skip strategy language internal component
+		    for (int j = 0; j < nrArgs; j++)
+		      if (dr[j]->isUniverseTop())
+			{
+			  int domComp = domainComponentIndex(symbol, j);
+			  int save = rhs[2 + 2 * j];
+			  for (int c = 0; c < nrComponents; c++)
+			    if (c != domComp)
+			      {
+				rhs[2 + 2 * j] = nonTerminal(c, TERM_TYPE);
+				parser->insertProduction(rangeNt, rhs, 0, gather, MixfixParser::MAKE_TERM, i);
+			      }
+			  rhs[2 + 2 * j] = save;
+			}
+		  }
+	  //
 	  //	If symbol has the iter attribute, add syntax
 	  //	<rangeTerm> ::= <fooIterSymbol> ( <rangeTerm> )
 	  //	to handle foo^n(t) case.
@@ -1383,18 +1448,46 @@ MixfixModule::makeSymbolProductions()
 	  //
 	  rhs.resize(nrItems);
 	  int k = 0;
+	  Vector<int> underscorePos;
 	  for (int j = 0; j < nrItems; j++)
 	    {
 	      int t = si.mixfixSyntax[j];
 	      if (t == underscore)
 		{
 		  rhs[j] = nonTerminal(domainComponentIndex(symbol, k), TERM_TYPE);
+		  underscorePos.append(j);
 		  ++k;
 		}
 	      else
 		rhs[j] = t;
 	    }
 	  parser->insertProduction(rangeNt, rhs, si.prec, si.gather, MixfixParser::MAKE_TERM, i);
+	  //
+		//	Yupiel dependent types: as for the prefix production
+		//	above, a mixfix argument of universe sort accepts a
+		//	term from any connected component.
+		//
+		if (!(symbol->getOpDeclarations().isNull()))
+		  {
+		    const Vector<Sort*>& dr = symbol->getOpDeclarations()[0].getDomainAndRange();
+		    int nrComponents = getConnectedComponents().length();
+		    if (isStrategic())
+		      --nrComponents;  // skip strategy language internal component
+		    for (int j = 0; j < nrArgs; j++)
+		      if (dr[j]->isUniverseTop())
+			{
+			  int pos = underscorePos[j];
+			  int domComp = domainComponentIndex(symbol, j);
+			  int save = rhs[pos];
+			  for (int c = 0; c < nrComponents; c++)
+			    if (c != domComp)
+			      {
+				rhs[pos] = nonTerminal(c, TERM_TYPE);
+				parser->insertProduction(rangeNt, rhs, si.prec, si.gather, MixfixParser::MAKE_TERM, i);
+			      }
+			  rhs[pos] = save;
+			}
+		  }
 	  //
 	  //	Special syntax for objects with empty attribute set.
 	  //

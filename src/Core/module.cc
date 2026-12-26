@@ -203,41 +203,6 @@ Module::closeSortSet()
 }
 
 void
-Module::recomputeConnectedComponents()
-{
-  //
-  //	Throw away the existing components and rebuild them from
-  //	the current graph. The ConnectedComponent constructor
-  //	inserts a fresh error sort per component, which requires
-  //	OPEN status. The previous error/kind sorts (index 0 of
-  //	each component) stay in the sort list, still attached
-  //	above their old maximals: donated operator declarations
-  //	refer to them by pointer, so they must not be detached.
-  //	The caller must avoid closing cycles through them (see
-  //	SyntacticPreModule::insertUniverseTopEdges()).
-  //
-  for (ConnectedComponent* c : connectedComponents)
-    delete c;
-  connectedComponents.clear();
-  for (Sort* s : sorts)
-    s->resetComponent();
-  Status savedStatus = status;
-  status = OPEN;
-  int nrSorts = sorts.length();
-  for (int i = 0; i < nrSorts; ++i)
-    {
-      Sort* s = sorts[i];
-      if (s->component() == 0)
-        {
-          ConnectedComponent* c = new ConnectedComponent(s);
-          c->setModuleInfo(this, connectedComponents.length());
-          connectedComponents.append(c);
-        }
-    }
-  status = savedStatus;
-}
-
-void
 Module::closeSignature()
 {
   Assert(status == SORT_SET_CLOSED, "bad status");

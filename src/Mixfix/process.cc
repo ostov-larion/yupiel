@@ -25,40 +25,6 @@
 //
 
 void
-SyntacticPreModule::insertUniverseTopEdges()
-{
-  Vector<Sort*> universes;
-  for (Sort* s : flatModule->getSorts())
-    if (s->isUniverseTop())
-      universes.append(s);
-  if (universes.empty())
-    return;
-  bool changed = false;
-  for (Sort* u : universes)
-    {
-      for (Sort* s : flatModule->getSorts())
-	{
-	  if (s == u || s->index() == Sort::KIND)
-	    continue;	// kind sorts stay attached to their own
-			// component (donated declarations refer to
-			// them); edges below them would also cycle
-			// through the universe sort's own kind sort
-	  bool duplicate = false;
-	  for (Sort* t : s->getSupersorts())
-	    if (t == u)
-	      { duplicate = true; break; }
-	  if (!duplicate)
-	    {
-	      u->insertSubsort(s);
-	      changed = true;
-	    }
-	}
-    }
-  if (changed)
-    flatModule->recomputeConnectedComponents();
-}
-
-void
 SyntacticPreModule::process()
 {
   flatModule = new VisibleModule(id(), getModuleType(), ImportModule::TEXT, getOwner());
@@ -118,7 +84,6 @@ be patched up and thus it cannot be used or imported.");
   //	Handle ops and vars.
   //
   flatModule->importOps();
-  insertUniverseTopEdges();
   computeOpTypes();
   processOps();
   if (flatModule->isBad())
@@ -408,6 +373,28 @@ SyntacticPreModule::checkOpTypes()
 		    if (bc == t.code())
 		      { isBinder = true; break; }
 		  if (!isBinder)
+		    {
+		      //
+		      //	A binder-headed application token (A{true} for
+		      //	A : (i : Bool) => Type): its head is a
+		      //	telescope binder, not a sort name; the
+		      //	dependent checker and lowerer handle the
+		      //	whole token by beta-reduction.
+		      //
+		      const char* tn = Token::name(t.code());
+		      const char* brace = strchr(tn, '{');
+		      if (brace != 0)
+			{
+			  std::string headName(tn, brace - tn);
+			  while (!(headName.empty()) && headName.back() == '`')
+			    headName.pop_back();
+			  int headCode = Token::encode(headName.c_str());
+			  for (int bc : binderCodes)
+			    if (bc == headCode)
+			      { isBinder = true; break; }
+			}
+		    }
+		  if (!isBinder)
 		    (void) getSort(t);
 		}
 	    }
@@ -455,12 +442,13 @@ SyntacticPreModule::checkOpTypes()
 	edge.second->insertSubsort(edge.first);
     }
   //
-  //	Universe-top edges are NOT inserted here: they would merge
-  //	every connected component into one before importOps(),
-  //	which breaks imported-operator clash detection (the two
-  //	_xor_ declarations of BOOL-OPS/NAT). They are inserted in
-  //	process() after importOps(), followed by a component
-  //	recomputation; see insertUniverseTopEdges() there.
+  //	No universe-top subsort edges are ever inserted into the
+  //	sort graph: Type<lvl> sits above every sort by the leq()
+  //	convention only (see Sort::isUniverseTop()), so connected
+  //	components stay as declared and component based overload
+  //	discrimination (clash detection, import translation,
+  //	parsing) keeps working. See SortTable::diagramSortIndex()
+  //	for the sort diagram side.
   //
 }
 
@@ -528,6 +516,16 @@ SyntacticPreModule::computeOpTypes()
 					   def.types[i].kind);
 	  bool binder = argPosition != 0 &&
 	    expr->kind == YupielTypeExpr::BINDER;
+	  //
+	  //	A Pi-valued telescope binder is data (a type line
+	  //	(A : (i : Bool) => Type)), not an erased index: it
+	  //	contributes a domain argument lowered to its Pi
+	  //	carrier, like an ordinary Pi-typed segment, and
+	  //	term elaboration consumes an argument for it.
+	  //	Universe/sort binders stay erased, as before.
+	  //
+	  bool piBinder = binder && expr->domain &&
+	    expr->domain->kind == YupielTypeExpr::PI;
 	  bool poly = def.polyArgs.contains(argPosition);
 	  if (binder)
 	    {
@@ -538,7 +536,7 @@ SyntacticPreModule::computeOpTypes()
 	      info.level = 0;	// lowering reads the type, not the level
 	      ctx.append(info);
 	    }
-	  else
+	  if (!binder || piBinder)
 	    {
 	      def.domainAndRange.append(poly ? 0 :
 				computeType(def.types[i], ctx));
@@ -582,7 +580,8 @@ SyntacticPreModule::computeType(const Type& type,
   //	vars X : A or -> A -- lowers through the type system even
   //	though the single token looks like a legacy plain sort.
   //
-  if (typeSystem.isBareUniverseBinder(type.tokens, type.kind, ctx))
+  if (typeSystem.isBareUniverseBinder(type.tokens, type.kind, ctx) ||
+      typeSystem.isBinderHeadedApp(type.tokens, type.kind, ctx))
     {
       auto expr = typeSystem.parseType(type.tokens, type.kind);
       int lineNr = type.tokens.empty() ? getLineNumber() :
@@ -675,6 +674,21 @@ SyntacticPreModule::processOps()
 						       opDef.metadata,
 						       opDecl.originator,
 						       opDef.usages);
+	  //
+	  //	Retain the dependent signature (when there is one) for
+	  //	statement-level term elaboration in processStatements.
+	  //
+	  {
+	    Vector<YupielTypeSystem::TypeInput> sigInputs;
+	    for (const Type& type : opDef.types)
+	      {
+		YupielTypeSystem::TypeInput input;
+		input.tokens = type.tokens;
+		input.kind = type.kind;
+		sigInputs.append(input);
+	      }
+	    typeSystem.registerOpSignature(opDecl.symbol, sigInputs, flatModule);
+	  }
 	  if (flatModule->parameterDeclared(opDecl.symbol))
 	    {
 	      IssueWarning(LineNumber(opDecl.prefixName.lineNumber())  <<
@@ -751,8 +765,54 @@ SyntacticPreModule::processStrategies()
 void
 SyntacticPreModule::processStatements()
 {
+  //
+  //	Variable type expressions from the vars declarations, for
+  //	statement-level term elaboration by the type system:
+  //	each equation/rule statement is checked (lhs type against
+  //	rhs type, by conversion) right after it is parsed, when
+  //	dependent signatures were retained for its operators.
+  //	Statements whose types cannot be inferred keep the exact
+  //	legacy kernel behaviour.
+  //
+  std::map<int, const YupielTypeExpr*> varTypes;
+  std::vector<std::unique_ptr<YupielTypeExpr> > varTypeKeepAlive;
+  for (const OpDecl& opDecl : opDecls)
+    {
+      const OpDef& def = opDefs[opDecl.defIndex];
+      if (def.symbolType.getBasicType() == SymbolType::VARIABLE &&
+	  def.types.length() == 1 &&
+	  varTypes.find(opDecl.prefixName.code()) == varTypes.end())
+	{
+	  auto expr = typeSystem.parseType(def.types[0].tokens,
+					   def.types[0].kind);
+	  varTypes[opDecl.prefixName.code()] = expr.get();
+	  varTypeKeepAlive.push_back(std::move(expr));
+	}
+    }
   for (const Vector<Token>& statement : statements)
-    flatModule->parseStatement(statement);
+    {
+      int beforeEqs = flatModule->getEquations().length();
+      int beforeRls = flatModule->getRules().length();
+      flatModule->parseStatement(statement);
+      for (int i = beforeEqs; i < flatModule->getEquations().length(); ++i)
+	{
+	  Equation* eqn = flatModule->getEquations()[i];
+	  Term* lhs = eqn->getLhs();
+	  if (lhs != 0 && eqn->getRhs() != 0 &&
+	      !typeSystem.checkStatementTypes(lhs, eqn->getRhs(), varTypes,
+					      flatModule, lhs->getLineNumber()))
+	    flatModule->markAsBad();
+	}
+      for (int i = beforeRls; i < flatModule->getRules().length(); ++i)
+	{
+	  Rule* rl = flatModule->getRules()[i];
+	  Term* lhs = rl->getLhs();
+	  if (lhs != 0 && rl->getRhs() != 0 &&
+	      !typeSystem.checkStatementTypes(lhs, rl->getRhs(), varTypes,
+					      flatModule, lhs->getLineNumber()))
+	    flatModule->markAsBad();
+	}
+    }
 }
 
 void

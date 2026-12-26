@@ -162,20 +162,24 @@ Symbol::fillInSortInfo(Term* subject)
     }
 
   int step = 0;
-#ifndef NO_ASSERT
   int nrArgsSeen = 0;
-#endif
   for (ArgumentIterator a(*subject); a.valid(); a.next())
     {
       Term* t = a.argument();
       t->symbol()->fillInSortInfo(t);
-      Assert(t->getComponent() == domainComponent(nrArgsSeen),
+      //
+      //	Yupiel: an argument from a foreign component is fine
+      //	when it fits a universe-typed domain sort (every sort
+      //	is below Type<lvl> by the leq() convention).
+      //
+      Assert(t->getComponent() == domainComponent(nrArgsSeen) ||
+	     leq(t->getComponent()->sort(t->getSortIndex()),
+		 getOpDeclarations()[0].getDomainAndRange()[nrArgsSeen]),
 	     "component error on arg " << nrArgsSeen <<
 	     " while computing sort of " << subject);
-      step = traverse(step, t->getSortIndex());
-#ifndef NO_ASSERT
+      step = traverse(step, diagramSortIndex(nrArgsSeen, t->getSortIndex(),
+					     t->getComponent()));
       ++nrArgsSeen;
-#endif
     }
   Assert(nrArgsSeen == nrArgs, "bad # of args for op");
   subject->setSortInfo(component, step);

@@ -1,0 +1,17 @@
+==========================================
+reduce in PATHLIB : len2(cons(5, cons(6, nil))) .
+rewrites: 3
+result NzNat: 2
+==========================================
+reduce in PATHLIB : usePZ(p01) .
+rewrites: 1
+result NzNat: 7
+Warning: <standard input>, line 68 (fmod PATHLIB-NEG): statement type mismatch:
+    the left-hand side has type Path{A,b,a} but the right-hand side has type
+    Path{A,a,b}.
+Warning: <standard input>, line 79 (fmod PATHLIB-NEG2): index argument x does
+    not have the element type Nat expected by sort family Path.
+Warning: <standard input>, line 76 (fmod PATHLIB-NEG2): this module contains
+    one or more errors that could not be patched up and thus it cannot be used
+    or imported.
+Bye.

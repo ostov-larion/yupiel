@@ -1,0 +1,59 @@
+==========================================
+reduce in CUBICAL : transp(constFam, 5) .
+rewrites: 1
+result NzNat: 5
+==========================================
+reduce in CUBICAL : comp(constFam, mkTube(constFam)) .
+rewrites: 0
+result Type0: comp(constFam, mkTube(constFam))
+==========================================
+reduce in CUBICAL : headLine(line1, cons(5, nil)) .
+rewrites: 0
+result [Vec{A,n}]: headLine(line1, cons(5, nil))
+==========================================
+reduce in CUBICAL : sym(refl(3)) .
+rewrites: 1
+result Path{A,x,x}: refl(3)
+==========================================
+reduce in CUBICAL : Glue(natT, false, boolT, eBB) .
+rewrites: 1
+result Type0: boolT
+==========================================
+reduce in CUBICAL : Glue(natT, true, boolT, eBB) .
+rewrites: 1
+result Type0: natT
+==========================================
+reduce in CUBICAL : ua(natT, natT, reflEquiv(natT)) .
+rewrites: 1
+result Path{Type,A,A}: pAA
+==========================================
+reduce in CUBICAL : comp(theLine, constTube(theLine, 5)) .
+rewrites: 1
+result NzNat: 5
+==========================================
+reduce in CUBICAL : fill(theLine, 5) .
+rewrites: 1
+result Pi__v0___Bool_____A{v0}: constTube(theLine, 5)
+==========================================
+reduce in CUBICAL : trans(refl(3), p01) .
+rewrites: 1
+result Path{Nat,0,1}: p01
+Warning: <standard input>, line 132 (fmod CUBICAL-NEG1): binder A is not a Pi
+    binder, but it is applied to 1 argument(s) in type A{false}.
+Warning: <standard input>, line 129 (fmod CUBICAL-NEG1): this module contains
+    one or more errors that could not be patched up and thus it cannot be used
+    or imported.
+Warning: <standard input>, line 138 (fmod CUBICAL-NEG2): argument n of binder A
+    does not have the expected type Bool.
+Warning: <standard input>, line 135 (fmod CUBICAL-NEG2): this module contains
+    one or more errors that could not be patched up and thus it cannot be used
+    or imported.
+Warning: <standard input>, line 144 (fmod CUBICAL-NEG3): binder A is not a Pi
+    binder, but it is applied to 2 argument(s) in type A{false`,true}.
+Warning: <standard input>, line 141 (fmod CUBICAL-NEG3): this module contains
+    one or more errors that could not be patched up and thus it cannot be used
+    or imported.
+Warning: <standard input>, line 158 (fmod CUBICAL-NEG4): statement type
+    mismatch: the left-hand side has type Vec2{Nat,1} but the right-hand side
+    has type Vec2{A,0}.
+Bye.

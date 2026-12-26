@@ -74,7 +74,12 @@ void
 SortConstraint::preprocess()
 {
   PreEquation::preprocess();
-  Assert(getLhs()->getComponent() == sort->component(), "component clash");
+  //
+  //	Yupiel: a universe constraint sort (Type<lvl>) accepts a
+  //	subject term from any component.
+  //
+  Assert(getLhs()->getComponent() == sort->component() || sort->isUniverseTop(),
+	 "component clash");
 }
 
 void

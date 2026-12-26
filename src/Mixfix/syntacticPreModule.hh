@@ -311,7 +311,6 @@ private:
   void checkOpTypes();
   void checkType(const Type& type);
   void computeOpTypes();
-  void insertUniverseTopEdges();
   void computeStrategyTypes();
   Sort* computeType(const Type& type,
 		      const Vector<YupielTypeSystem::BinderInfo>& ctx);

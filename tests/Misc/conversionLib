@@ -1,0 +1,10 @@
+#!/bin/sh
+
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
+
+../../src/Main/yupiel \
+  < $srcdir/conversionLib.ypl -no-banner -no-advise \
+  > conversionLib.out 2>&1
+
+diff $srcdir/conversionLib.expected conversionLib.out > /dev/null 2>&1

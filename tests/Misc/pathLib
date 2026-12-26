@@ -1,0 +1,10 @@
+#!/bin/sh
+
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
+
+../../src/Main/yupiel \
+  < $srcdir/pathLib.ypl -no-banner -no-advise \
+  > pathLib.out 2>&1
+
+diff $srcdir/pathLib.expected pathLib.out > /dev/null 2>&1
