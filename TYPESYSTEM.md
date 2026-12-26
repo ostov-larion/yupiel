@@ -107,6 +107,44 @@ op unSigma : (x : Nat) {Vec{Nat, x}} -> Nat .
 introduce `x` in `B` only. They lower to interned carrier sorts
 (`Pi_...` / `Sigma_...` mangled names).
 
+A Pi-valued telescope binder is data, not an erased index: in
+
+```text
+op transp : (A : (i : Bool) => Type) A{false} -> A{true} .
+```
+
+the binder `A` contributes a term argument (lowered to the Pi
+carrier of its type), while universe and sort binders
+(`(A : Type)`, `(n : Nat)`) stay erased and are solved from the
+remaining arguments during elaboration. Writing `A{x}` applies
+the binder as a function: the elaborator beta-reduces through
+its Pi type, substituting the arguments for the Pi binders in
+the codomain, and checks and lowers the reduced type.
+`A{false}` and `A{true}` for `A : (i : Bool) => Type` reduce to
+`Type`; `A{r}` for `A : (i : Bool) => Vec{B, i}` reduces to
+`Vec{B, r}`. Arguments are checked against the successive Pi
+domains, and conversion beta-reduces binder-headed applications
+on either side before comparing, so a statement whose sides
+differ only after beta-reduction is still diagnosed. Applying
+a non-Pi binder, or a Pi binder to an argument of the wrong
+type or to too many arguments, is an error.
+
+With `Bool` as the interval (its two constructors are the
+endpoints), this gives the cubical operations as ordinary
+dependent operators --- `comp` (composition along a line of
+types, from a tube `(i : Bool) => A{i}` at a point `r`),
+`transp` (transport along a line from `false` to `true`),
+`Glue` (the glued type along an equivalence, at an endpoint),
+and `ua : Equiv{A, B} -> Path{Type, A, B}` --- whose
+computational rules are equations of the module,
+`transp(constFam, u) = u`, `Glue(B, false, A, e) = A`,
+`Glue(B, true, A, e) = B`, `ua(A, A, reflEquiv(A)) = refl`:
+the elaborator checks them against the dependent signatures
+(including the beta-reduced types), and the rewriting kernel
+executes them on the lowered carriers, so univalence computes
+(`tests/Misc/cubicalLib`).
+
+
 ## Usage discipline
 
 Every argument may carry a prefix:
@@ -218,7 +256,29 @@ carrier sorts can be interned. It deliberately does not include:
   accepts ground terms of any element type;
 * term-level introduction/elimination for Pi and Sigma types:
   they currently lower to carrier sorts over which no ground
-  terms are constructed.
+  terms are constructed;
+* `type` family declarations must come before equations in a
+  module: after an equation, the surface lexer does not
+  recognize the `type` keyword (`sort` declarations are
+  unaffected);
+* Pi types in `vars` declarations: the `vars` grammar takes a
+  single sort token, so values of Pi type are introduced by
+  operators instead;
+* line identity in statement elaboration: a Pi-valued binder
+  is solved wholesale from the type of its argument, so
+  `A{false}` beta-reduces through the solved Pi type, but the
+  argument term itself (the particular line) is not
+  substituted into dependent positions; equations such as
+  `transp(constFam, u) = u` are therefore kernel equations
+  whose elaboration gives up silently (legacy behaviour),
+  while their signatures are fully checked;
+* schematic carrier matching: a subterm whose sort is a
+  schematic carrier (say `Equiv{A, A}`) matches a variable of
+  a more general schematic carrier (`Equiv{A, B}`) only when
+  a ground carrier (say `Equiv{Nat, Nat}`) connects the two
+  in the sort lattice, since the inserted edges are
+  ground-below-schematic. Ground bridging operators are the
+  idiomatic workaround (see `cubicalLib`).
 
 ## Grammar note
 

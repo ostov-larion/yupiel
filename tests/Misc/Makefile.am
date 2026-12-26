@@ -53,7 +53,8 @@ TESTS = \
 	unicodeStringLib \
 	conversionLib \
 	termCheckLib \
-	pathLib
+	pathLib \
+	cubicalLib
 
 YUPIEL_FILES = \
 	directoryTest.ypl \
@@ -110,7 +111,8 @@ YUPIEL_FILES = \
 	unicodeStringLib.ypl \
 	conversionLib.ypl \
 	termCheckLib.ypl \
-	pathLib.ypl
+	pathLib.ypl \
+	cubicalLib.ypl
 
 RESULT_FILES = \
 	directoryTest.expected \
@@ -167,6 +169,7 @@ RESULT_FILES = \
 	unicodeStringLib.expected \
 	conversionLib.expected \
 	termCheckLib.expected \
-	pathLib.expected
+	pathLib.expected \
+	cubicalLib.expected
 
 EXTRA_DIST = $(TESTS) $(YUPIEL_FILES) $(RESULT_FILES)

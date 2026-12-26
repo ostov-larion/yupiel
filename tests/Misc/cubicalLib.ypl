@@ -1,0 +1,138 @@
+set show timing off .
+set show advisories off .
+
+***
+*** Cubical paths with beta-reduced binder applications.
+***
+*** A Pi-valued telescope binder is an explicit argument: a
+*** type line (A : (i : Bool) => Type), and A{x} is the type
+*** obtained by beta-reduction through the line -- A{false}
+*** and A{true} have type Type, A{r} is the fiber at r. The
+*** interval is Bool (false and true are its endpoints), comp
+*** is composition along a line of types, transp is transport
+*** along a line from false to true, Glue is the glued type
+*** along an equivalence, and ua sends an equivalence to a
+*** path in Type. Computational rules are equations of the
+*** module, checked by the elaborator against the dependent
+*** signatures and executed by the rewriting kernel on the
+*** lowered carriers.
+***
+
+fmod CUBICAL is
+  protecting NAT .
+  protecting BOOL .
+
+  type Vec : Type Nat -> Type .
+  type Equiv : Type Type -> Type .
+  op nil : -> Vec{A, zero} [ctor] .
+  op cons : (n : Nat) A Vec{A, n} -> Vec{A, n+1} [ctor] .
+  vars E : A .
+  vars ES : Vec{A, n} .
+
+  ***
+  *** Transport along a constant line is the identity.
+  ***
+  op constFam : (B : Type) -> (i : Bool) => Type .
+  op transp : (A : (i : Bool) => Type) A{false} -> A{true} .
+  vars B : Type .
+  vars U : B .
+  eq transp(constFam, U) = U .
+
+  ***
+  *** Composition along a line of types: a tube u
+  *** of the form (i : Bool) => A{i}, taken at a point r.
+  ***
+  op comp : (A : (i : Bool) => Type) (r : Bool)
+            (u : (i : Bool) => A{i}) -> A{r} .
+  op mkTube : (A : (i : Bool) => Type) -> (i : Bool) => A{i} .
+
+  ***
+  *** A line of vectors: A{false} and A{true} both reduce to
+  *** Vec{Nat, 1} here because the codomain ignores i.
+  ***
+  op line1 : -> (i : Bool) => Vec{Nat, 1} .
+  op headLine : (A : (i : Bool) => Vec{Nat, 1}) A{false} -> A{true} .
+
+  ***
+  *** Path reflexivity and symmetry, with the ground path
+  *** p01 connecting the schematic path carriers.
+  ***
+  op refl : (A : Type) (x : A) A -> Path{A, x, x} .
+  op sym : (A : Type) (x : A) (y : A) Path{A, x, y} -> Path{A, y, x} .
+  op p01 : -> Path{Nat, 0, 1} .
+  vars X : A .
+  eq sym(refl(X)) = refl(X) .
+
+  ***
+  *** Equivalences, Glue, and univalence. Glue at false is
+  *** the left type, Glue at true is the right type; ua of
+  *** the identity equivalence computes to the refl path.
+  *** The ground carriers eNN, eBB and pNN connect the
+  *** schematic Equiv and Path carriers.
+  ***
+  op Glue : Type Bool Type Equiv{A, B} -> Type .
+  op ua : Type Type Equiv{A, B} -> Path{Type, A, B} .
+  op reflEquiv : Type -> Equiv{A, A} .
+  op eNN : -> Equiv{Nat, Nat} .
+  op eBB : -> Equiv{Bool, Bool} .
+  op pNN : -> Path{Type, Nat, Nat} .
+  op pAA : -> Path{Type, A, A} .
+  op natT : -> Type .
+  op boolT : -> Type .
+  vars A : Type .
+  vars e : Equiv{A, B} .
+  eq Glue(B, false, A, e) = A .
+  eq Glue(B, true, A, e) = B .
+  eq ua(A, A, reflEquiv(A)) = pAA .
+
+endfm
+
+select CUBICAL .
+
+red transp(constFam, 5) .
+red comp(constFam, mkTube(constFam)) .
+red headLine(line1, cons(5, nil)) .
+red sym(refl(3)) .
+red Glue(natT, false, boolT, eBB) .
+red Glue(natT, true, boolT, eBB) .
+red ua(natT, natT, reflEquiv(natT)) .
+
+***
+*** Negative probes: applying a non-Pi binder, applying a
+*** Pi binder to an argument of the wrong type, applying it
+*** to too many arguments, and a statement whose sides differ
+*** only after beta-reduction of the line applications.
+***
+
+fmod CUBICAL-NEG1 is
+  protecting NAT .
+  protecting BOOL .
+  op bad1 : (A : Type) A{false} -> Nat .
+endfm
+
+fmod CUBICAL-NEG2 is
+  protecting NAT .
+  protecting BOOL .
+  op bad2 : (A : (i : Bool) => Type) (n : Nat) A{n} -> Nat .
+endfm
+
+fmod CUBICAL-NEG3 is
+  protecting NAT .
+  protecting BOOL .
+  op bad3 : (A : (i : Bool) => Type) A{false, true} -> Nat .
+endfm
+
+fmod CUBICAL-NEG4 is
+  protecting NAT .
+  protecting BOOL .
+  type Vec2 : Type Nat -> Type .
+  op nil2 : -> Vec2{A, zero} [ctor] .
+  op cons2 : (n : Nat) A Vec2{A, n} -> Vec2{A, n+1} [ctor] .
+  vars E : A .
+  vars ES : Vec2{A, n} .
+  op headLine2 : (A : (i : Bool) => Vec2{Nat, 1}) A{false} -> A{true} .
+  op line2 : -> (i : Bool) => Vec2{Nat, 1} .
+  vars V : Vec2{Nat, 1} .
+  eq headLine2(line2, V) = nil2 .
+endfm
+quit

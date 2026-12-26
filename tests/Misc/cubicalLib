@@ -1,0 +1,10 @@
+#!/bin/sh
+
+YUPIEL_LIB=$srcdir/../../src/Main
+export YUPIEL_LIB
+
+../../src/Main/yupiel \
+  < $srcdir/cubicalLib.ypl -no-banner -no-advise \
+  > cubicalLib.out 2>&1
+
+diff $srcdir/cubicalLib.expected cubicalLib.out > /dev/null 2>&1

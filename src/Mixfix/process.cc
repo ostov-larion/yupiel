@@ -373,6 +373,28 @@ SyntacticPreModule::checkOpTypes()
 		    if (bc == t.code())
 		      { isBinder = true; break; }
 		  if (!isBinder)
+		    {
+		      //
+		      //	A binder-headed application token (A{true} for
+		      //	A : (i : Bool) => Type): its head is a
+		      //	telescope binder, not a sort name; the
+		      //	dependent checker and lowerer handle the
+		      //	whole token by beta-reduction.
+		      //
+		      const char* tn = Token::name(t.code());
+		      const char* brace = strchr(tn, '{');
+		      if (brace != 0)
+			{
+			  std::string headName(tn, brace - tn);
+			  while (!(headName.empty()) && headName.back() == '`')
+			    headName.pop_back();
+			  int headCode = Token::encode(headName.c_str());
+			  for (int bc : binderCodes)
+			    if (bc == headCode)
+			      { isBinder = true; break; }
+			}
+		    }
+		  if (!isBinder)
 		    (void) getSort(t);
 		}
 	    }
@@ -494,6 +516,16 @@ SyntacticPreModule::computeOpTypes()
 					   def.types[i].kind);
 	  bool binder = argPosition != 0 &&
 	    expr->kind == YupielTypeExpr::BINDER;
+	  //
+	  //	A Pi-valued telescope binder is data (a type line
+	  //	(A : (i : Bool) => Type)), not an erased index: it
+	  //	contributes a domain argument lowered to its Pi
+	  //	carrier, like an ordinary Pi-typed segment, and
+	  //	term elaboration consumes an argument for it.
+	  //	Universe/sort binders stay erased, as before.
+	  //
+	  bool piBinder = binder && expr->domain &&
+	    expr->domain->kind == YupielTypeExpr::PI;
 	  bool poly = def.polyArgs.contains(argPosition);
 	  if (binder)
 	    {
@@ -504,7 +536,7 @@ SyntacticPreModule::computeOpTypes()
 	      info.level = 0;	// lowering reads the type, not the level
 	      ctx.append(info);
 	    }
-	  else
+	  if (!binder || piBinder)
 	    {
 	      def.domainAndRange.append(poly ? 0 :
 				computeType(def.types[i], ctx));
@@ -548,7 +580,8 @@ SyntacticPreModule::computeType(const Type& type,
   //	vars X : A or -> A -- lowers through the type system even
   //	though the single token looks like a legacy plain sort.
   //
-  if (typeSystem.isBareUniverseBinder(type.tokens, type.kind, ctx))
+  if (typeSystem.isBareUniverseBinder(type.tokens, type.kind, ctx) ||
+      typeSystem.isBinderHeadedApp(type.tokens, type.kind, ctx))
     {
       auto expr = typeSystem.parseType(type.tokens, type.kind);
       int lineNr = type.tokens.empty() ? getLineNumber() :

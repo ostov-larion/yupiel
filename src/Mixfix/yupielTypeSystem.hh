@@ -274,6 +274,14 @@ public:
 				   MixfixModule* module);
   bool isBareUniverseBinder(const Vector<Token>& tokens, bool kindFlag,
 			    const Vector<BinderInfo>& ctx);
+  //
+  //	True when the type is a binder-headed application A{x,...}
+  //	with the head a binder in scope: like a bare universe
+  //	binder it looks like a plain legacy sort token but must be
+  //	lowered through beta-reduction.
+  //
+  bool isBinderHeadedApp(const Vector<Token>& tokens, bool kindFlag,
+			 const Vector<BinderInfo>& ctx);
   bool hasDependentFamilies(MixfixModule* module);
 
   //
@@ -329,6 +337,15 @@ private:
 			     const Vector<BinderInfo>& ctx,
 			     MixfixModule* module);
   std::unique_ptr<YupielTypeExpr> parseTypeWordOrApp(const std::string& text);
+  //
+  //	Beta-reduction of a binder-headed type application
+  //	A{x,...}: when the head binder's type is a Pi type,
+  //	substitute the arguments for its binders in the codomain
+  //	(repeatedly for chained Pi binders). Returns nullptr when
+  //	the application is not one (non-Pi binder, no arguments).
+  //
+  std::unique_ptr<YupielTypeExpr> betaReduceApp(const YupielTypeExpr& expr,
+						const Vector<BinderInfo>& ctx);
 
   //
   //	Term inference substitutions: signature binders solved

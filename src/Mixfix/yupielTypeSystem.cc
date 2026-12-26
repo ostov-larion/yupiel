@@ -496,7 +496,12 @@ YupielTypeSystem::countBinderUses(const YupielTypeExpr& expr, int binderCode)
   switch (expr.kind)
     {
     case YupielTypeExpr::SORT_APP:
-      return countUsesInArgs(expr, binderName);
+      {
+	int uses = countUsesInArgs(expr, binderName);
+	if (expr.head == binderCode)
+	  ++uses;	// binder-headed application A{i}
+	return uses;
+      }
     case YupielTypeExpr::PI:
     case YupielTypeExpr::SIGMA:
       {
@@ -584,14 +589,61 @@ YupielTypeSystem::checkSortApp(YupielTypeExpr& expr,
   //
   if (const BinderInfo* binder = findBinder(ctx, expr.head))
     {
-      if (!(expr.indexArgs.empty()) || binder->type->kind != YupielTypeExpr::UNIVERSE)
+      if (expr.indexArgs.empty())
+	{
+	  if (binder->type->kind != YupielTypeExpr::UNIVERSE)
+	    {
+	      IssueWarning(LineNumber(lineNr) << ": binder " <<
+			   QUOTE(Token::name(binder->code)) <<
+			   " is used as a type but is not a universe binder.");
+	      return -1;
+	    }
+	  return binder->type->universe;
+	}
+      //
+      //	Binder-headed application A{x,...}: beta-reduce
+      //	through the binder's Pi type, checking each argument
+      //	against the corresponding domain, and check the
+      //	reduced type, which is the type of the application.
+      //	E.g. A{false} for A : (i : Bool) => Type has type
+      //	Type, and A{r} for A : (i : Bool) => Vec{B, i} is
+      //	Vec{B, r}.
+      //
+      std::unique_ptr<YupielTypeExpr> reduced = betaReduceApp(expr, ctx);
+      if (!reduced)
 	{
 	  IssueWarning(LineNumber(lineNr) << ": binder " <<
 		       QUOTE(Token::name(binder->code)) <<
-		       " is used as a type but is not a universe binder.");
+		       " is not a Pi binder, but it is applied to " <<
+		       expr.indexArgs.size() << " argument(s) in type " <<
+		       exprToString(expr) << '.');
 	  return -1;
 	}
-      return binder->type->universe;
+      {
+	const YupielTypeExpr* cur = binder->type;
+	if (cur->kind == YupielTypeExpr::BINDER)
+	  cur = cur->domain.get();
+	for (size_t i = 0; i < expr.indexArgs.size(); ++i)
+	  {
+	    //	betaReduceApp succeeded, so cur is a Pi type here.
+	    if (!checkIndexTermAgainst(parseTermArg(expr.indexArgs[i]),
+				       *cur->domain, ctx, module))
+	      {
+		std::string shownArg = trim(expr.indexArgs[i]);
+		while (!(shownArg.empty()) && shownArg.back() == '`')
+		  shownArg.pop_back();
+		IssueWarning(LineNumber(lineNr) << ": argument " << shownArg <<
+			     " of binder " << QUOTE(Token::name(binder->code)) <<
+			     " does not have the expected type " <<
+			     exprToString(*cur->domain) << '.');
+		return -1;
+	      }
+	    cur = cur->codomain.get();
+	    if (cur->kind == YupielTypeExpr::BINDER)
+	      cur = cur->domain.get();
+	  }
+      }
+      return checkType(*reduced, ctx, module, lineNr);
     }
 
   Family fam;
@@ -1371,6 +1423,27 @@ YupielTypeSystem::convertTypeRec(const YupielTypeExpr& a, const YupielTypeExpr& 
     {
     case YupielTypeExpr::SORT_APP:
       {
+	//
+	//	Beta-reduce binder-headed applications first: A{false}
+	//	for A : (i : Bool) => Type converts with Type, and
+	//	A{r} with Vec{B, r} for A : (i : Bool) => Vec{B, i}.
+	//	(The head guard keeps a degenerate A{i} ~> A{i} type
+	//	from looping.)
+	//
+	if (!(a.indexArgs.empty()))
+	  {
+	    std::unique_ptr<YupielTypeExpr> red = betaReduceApp(a, ctxA);
+	    if (red && !(red->kind == YupielTypeExpr::SORT_APP &&
+			 red->head == a.head))
+	      return convertTypeRec(*red, b, ctxA, ctxB, rename, module);
+	  }
+	if (!(b.indexArgs.empty()))
+	  {
+	    std::unique_ptr<YupielTypeExpr> red = betaReduceApp(b, ctxB);
+	    if (red && !(red->kind == YupielTypeExpr::SORT_APP &&
+			 red->head == b.head))
+	      return convertTypeRec(a, *red, ctxA, ctxB, rename, module);
+	  }
 	const BinderInfo* ba = findBinder(ctxA, a.head);
 	std::map<int, int>::const_iterator it = rename.find(a.head);
 	int ahead = (it == rename.end()) ? a.head : it->second;
@@ -1614,6 +1687,41 @@ YupielTypeSystem::checkIndexTermAgainst(const YupielTermExpr& term,
 }
 
 //
+//  Beta-reduction (see the header): substitute the application
+//  arguments for the Pi binders of the head binder's type in
+//  its codomain. The instantiation arguments are index strings,
+//  substituted textually inside nested index arguments (and
+//  nowhere else), which is exactly the fragment of type
+//  expressions that can mention the Pi binders.
+//
+std::unique_ptr<YupielTypeExpr>
+YupielTypeSystem::betaReduceApp(const YupielTypeExpr& expr,
+				const Vector<BinderInfo>& ctx)
+{
+  if (expr.kind != YupielTypeExpr::SORT_APP || expr.indexArgs.empty())
+    return nullptr;
+  const BinderInfo* binder = findBinder(ctx, expr.head);
+  if (binder == 0 || binder->type == 0)
+    return nullptr;
+  const YupielTypeExpr* btype = binder->type;
+  if (btype->kind == YupielTypeExpr::BINDER)
+    btype = btype->domain.get();
+  if (btype == 0 || btype->kind != YupielTypeExpr::PI)
+    return nullptr;
+  std::unique_ptr<YupielTypeExpr> cur = cloneExpr(*btype);
+  for (const std::string& arg : expr.indexArgs)
+    {
+      if (cur->kind != YupielTypeExpr::PI || cur->codomain == 0)
+	return nullptr;
+      TypeSubst subst;
+      subst.text[cur->binder] = arg;
+      std::set<int> shadowed;
+      cur = applySubst(*cur->codomain, subst, shadowed);
+    }
+  return cur;
+}
+
+//
 //  Parse an index argument that names a type (single word, or a
 //  glued family application like Vec{Nat, n}) into a type
 //  expression, for dependent-parameter checking. Returns null
@@ -1645,8 +1753,23 @@ YupielTypeSystem::parseTypeWordOrApp(const std::string& text)
     }
   if (s.find_first_of(" \t({[") == std::string::npos)
     {
-      expr->head = Token::encode(s.c_str());
-      expr->fullCode = expr->head;
+      int code = Token::encode(s.c_str());
+      int lvl;
+      if (isUniverseCode(code, lvl))
+	{
+	  //
+	  //	A universe name (the Type in Path{Type, A, B}) is
+	  //	the universe type itself, so endpoint binders of
+	  //	universe type convert with it.
+	  //
+	  expr->kind = YupielTypeExpr::UNIVERSE;
+	  expr->universe = lvl;
+	  expr->head = code;
+	  expr->fullCode = code;
+	  return expr;
+	}
+      expr->head = code;
+      expr->fullCode = code;
       return expr;
     }
   return 0;
@@ -1680,6 +1803,13 @@ YupielTypeSystem::collectCandidates(YupielTypeExpr& expr, MixfixModule* module,
     case YupielTypeExpr::SORT_APP:
       if (expr.indexArgs.empty())
 	considerTypeVar(expr.head, module, bound, out);
+      //
+      //	Arguments of a binder-headed application are terms
+      //	(the false in A{false} for A : (i : Bool) => Type),
+      //	never type-variable positions.
+      //
+      if (codeInVector(bound, expr.head))
+	break;
       {
 	Family fam;
 	bool haveFam = lookupFamily(module, expr.head, fam);
@@ -1746,6 +1876,17 @@ YupielTypeSystem::isBareUniverseBinder(const Vector<Token>& tokens, bool kindFla
   return binder != 0 && binder->type->kind == YupielTypeExpr::UNIVERSE;
 }
 
+bool
+YupielTypeSystem::isBinderHeadedApp(const Vector<Token>& tokens, bool kindFlag,
+				    const Vector<BinderInfo>& ctx)
+{
+  if (kindFlag || tokens.length() != 1)
+    return false;
+  auto expr = parseType(tokens, false);
+  return expr->kind == YupielTypeExpr::SORT_APP &&
+    !(expr->indexArgs.empty()) && findBinder(ctx, expr->head) != 0;
+}
+
 Sort*
 YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
 			    MixfixModule* module, int lineNr)
@@ -1754,6 +1895,19 @@ YupielTypeSystem::lowerType(YupielTypeExpr& expr, const Vector<BinderInfo>& ctx,
     {
     case YupielTypeExpr::SORT_APP:
       {
+      //
+      //	Binder-headed application A{x,...}: beta-reduce
+      //	through the binder's Pi type and lower the result
+      //	(A{false} for A : (i : Bool) => Type lowers to the
+      //	universe carrier; A{r} for A : (i : Bool) => Vec{B, i}
+      //	to the Vec{B, r} carrier).
+      //
+      if (!(expr.indexArgs.empty()))
+	{
+	  std::unique_ptr<YupielTypeExpr> reduced = betaReduceApp(expr, ctx);
+	  if (reduced)
+	    return lowerType(*reduced, ctx, module, lineNr);
+	}
       if (expr.indexArgs.empty())
 	{
 	  //
@@ -2128,7 +2282,8 @@ YupielTypeSystem::checkOpSignature(const Vector<TypeInput>& types,
       //	(including: poly arguments do not declare their sorts).
       //
       if (!isLegacyType(types[i].tokens, types[i].kind, module) ||
-	  isBareUniverseBinder(types[i].tokens, types[i].kind, ctx))
+	  isBareUniverseBinder(types[i].tokens, types[i].kind, ctx) ||
+	  isBinderHeadedApp(types[i].tokens, types[i].kind, ctx))
 	(void) lowerType(expr, ctx, module, lineNr);	// intern pre-closeSortSet
     }
   //
@@ -2139,7 +2294,8 @@ YupielTypeSystem::checkOpSignature(const Vector<TypeInput>& types,
   if (rangeLevel < 0)
     ok = false;
   if (!isLegacyType(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, module) ||
-      isBareUniverseBinder(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, ctx))
+      isBareUniverseBinder(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, ctx) ||
+      isBinderHeadedApp(types[nrTypes - 1].tokens, types[nrTypes - 1].kind, ctx))
     (void) lowerType(*exprs[nrTypes - 1], ctx, module, lineNr);
 
   //
@@ -2261,12 +2417,41 @@ YupielTypeSystem::applySubst(const YupielTypeExpr& expr,
       {
 	out->kind = YupielTypeExpr::SORT_APP;
 	out->binder = expr.binder;
-	if (expr.indexArgs.empty() && !shadowed.count(expr.head))
+	if (!shadowed.count(expr.head))
 	  {
 	    std::map<int, std::unique_ptr<YupielTypeExpr> >::const_iterator it =
 	      subst.types.find(expr.head);
 	    if (it != subst.types.end())
-	      return cloneExpr(*it->second);
+	      {
+		if (expr.indexArgs.empty())
+		  return cloneExpr(*it->second);
+		//
+		//	Beta-reduce: the head binder was solved to a
+		//	Pi type; push the arguments through its
+		//	binders. Fewer arguments than Pi binders is a
+		//	partial application (still a Pi type); more is
+		//	not an application of this binder at all, and
+		//	the textual elaboration below is kept.
+		//
+		std::map<int, std::string> effHead;
+		for (const auto& kv : subst.text)
+		  if (!shadowed.count(kv.first))
+		    effHead[kv.first] = kv.second;
+		std::unique_ptr<YupielTypeExpr> cur = cloneExpr(*it->second);
+		bool applied = true;
+		for (const std::string& arg : expr.indexArgs)
+		  {
+		    if (cur->kind != YupielTypeExpr::PI || !(cur->codomain))
+		      { applied = false; break; }
+		    TypeSubst step;
+		    step.text[cur->binder] =
+		      normalizeArgString(substituteWordsText(arg, effHead));
+		    std::set<int> noShadowStep;
+		    cur = applySubst(*cur->codomain, step, noShadowStep);
+		  }
+		if (applied)
+		  return cur;
+	      }
 	  }
 	std::map<int, std::string> eff;
 	for (const auto& kv : subst.text)
@@ -2513,15 +2698,38 @@ YupielTypeSystem::inferTermType(
   for (auto& d : sig.domain)
     {
       if (d->kind == YupielTypeExpr::BINDER)
-	continue;	// telescope binder: no term argument
+	{
+	  //
+	  //	A Pi-valued telescope binder (a type line such as
+	  //	(A : (i : Bool) => Type)) is an explicit term
+	  //	argument, solved wholesale below so that later
+	  //	binder-headed applications A{r} beta-reduce through
+	  //	it. Universe/sort binders are erased here and solved
+	  //	from the remaining arguments, as before.
+	  //
+	  if (!(d->domain && d->domain->kind == YupielTypeExpr::PI))
+	    continue;
+	}
       if (argIdx >= static_cast<size_t>(args.length()))
 	return nullptr;
       std::unique_ptr<YupielTypeExpr> argType =
 	inferTermType(args[argIdx++], varTypes, module);
       if (!argType)
 	return nullptr;
-      if (!unifyTypes(*d, *argType, subst, module))
+      //
+      //	A Pi-valued binder segment unifies through its
+      //	domain (the Pi type), not through the BINDER wrapper.
+      //
+      const YupielTypeExpr* paramType = d->domain.get();
+      if (d->kind != YupielTypeExpr::BINDER)
+	paramType = d.get();
+      if (!unifyTypes(*paramType, *argType, subst, module))
 	return nullptr;
+      if (d->kind == YupielTypeExpr::BINDER)
+	{
+	  subst.types[d->binder] = cloneExpr(*argType);
+	  subst.text[d->binder] = exprToString(*argType);
+	}
     }
   if (argIdx != static_cast<size_t>(args.length()))
     return nullptr;
