@@ -1,0 +1,81 @@
+set show timing off .
+set show advisories off .
+
+***
+*** The cubical path type family Path{A, a, b}, built into the
+*** type system next to Id: endpoints are checked against the
+*** element type, compared by conversion (0 is zero), and
+*** statement types involving paths are checked by conversion.
+***
+
+fmod PATHLIB is
+  protecting NAT .
+  protecting BOOL .
+
+  type Vec : Type Nat -> Type .
+  op nil : -> Vec{A, zero} [ctor] .
+  op cons : (n : Nat) A Vec{A, n} -> Vec{A, n+1} [ctor] .
+  vars E : A .
+  vars ES : Vec{A, n} .
+  vars P : Path{A, a, b} .
+
+  op len2 : (n : Nat) Vec{A, n} -> Nat .
+  eq len2(nil) = 0 .
+  eq len2(cons(E, ES)) = s len2(ES) .
+
+  ***
+  *** Endpoint conversion: Path{Nat, zero, 1} and
+  *** Path{Nat, 0, 1} are the same type (one carrier sort), so
+  *** a term of either signature applies where the other is
+  *** expected.
+  ***
+  op p01 : -> Path{Nat, 0, 1} .
+  op usePZ : Path{Nat, zero, 1} -> Nat .
+  eq usePZ(p01) = 7 .
+
+  ***
+  *** A path-valued identity equation, checked silently.
+  ***
+  op idPath : Path{A, a, b} -> Path{A, a, b} .
+  eq idPath(P) = P .
+
+endfm
+
+select PATHLIB .
+
+red len2(cons(5, cons(6, nil))) .
+red usePZ(p01) .
+
+***
+*** Negative probes: a Bool endpoint where Nat is expected,
+*** and an equation whose sides have swapped path types.
+*** The ground path p01 connects the two schematic carriers
+*** in the sort graph, so the bad equation parses and the
+*** type checker reports the mismatch.
+***
+
+fmod PATHLIB-NEG is
+  protecting NAT .
+  protecting BOOL .
+  type Vec2 : Type Nat -> Type .
+  op nil2 : -> Vec2{A, zero} [ctor] .
+  op cons2 : (n : Nat) A Vec2{A, n} -> Vec2{A, n+1} [ctor] .
+  vars E : A .
+  vars ES : Vec2{A, n} .
+  vars P : Path{A, a, b} .
+  op p01 : -> Path{Nat, 0, 1} .
+  op badId : Path{A, a, b} -> Path{A, b, a} .
+  eq badId(P) = P .
+endfm
+
+***
+*** A Bool endpoint where the element type is Nat: the
+*** signature itself is rejected.
+***
+
+fmod PATHLIB-NEG2 is
+  protecting NAT .
+  protecting BOOL .
+  op badP : (x : Bool) -> Path{Nat, x, 0} .
+endfm
+quit

@@ -57,8 +57,17 @@ module declares its own `Id`):
 Id : (A : Type) -> A -> A -> Type
 ```
 
-written `Id{A,a,b}`. Universes are `Type`, `Type1`, ... with
-`Type_n : Type_{n+1}` (no `Type : Type`).
+written `Id{A,a,b}`. The cubical path family is built in the
+same way:
+
+```text
+Path : (A : Type) -> A -> A -> Type
+```
+
+written `Path{A,a,b}` --- paths in `A` from `a` to `b`. The
+endpoints are checked against `A` and compared by conversion
+(`Path{Nat, 0, 1}` is `Path{Nat, zero, 1}`). Universes are
+`Type`, `Type1`, ... with `Type_n : Type_{n+1}` (no `Type : Type`).
 
 ## Operator signatures as telescopes
 

@@ -443,6 +443,29 @@ YupielTypeSystem::lookupFamily(MixfixModule* module, int headCode, Family& out)
       out.resultLevel = 0;
       return true;
     }
+  //
+  //	Built-in cubical path type family: Path : (A : Type) -> A -> A -> Type.
+  //	Path{A, a, b} is the type of paths (interval-indexed terms) in
+  //	A from a to b; the endpoints are index terms checked against
+  //	the element type A exactly like Id's, and compared by
+  //	conversion (Path{Nat, 0, 1} is Path{Nat, zero, 1}).
+  //
+  if (strcmp(Token::name(headCode), "Path") == 0 &&
+      (module == 0 || module->findSort(headCode) == 0))
+    {
+      out = Family();
+      out.paramHeads.append(-2);	// A : Type0
+      out.paramHeads.append(-4);	// a : A (left endpoint)
+      out.paramHeads.append(-4);	// b : A (right endpoint)
+      out.paramLevels.append(0);
+      out.paramLevels.append(0);
+      out.paramLevels.append(0);
+      out.paramBinderCodes.append(-1);
+      out.paramBinderCodes.append(-1);
+      out.paramBinderCodes.append(-1);
+      out.resultLevel = 0;
+      return true;
+    }
   return false;
 }
 
