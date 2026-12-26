@@ -142,7 +142,10 @@ computational rules are equations of the module,
 the elaborator checks them against the dependent signatures
 (including the beta-reduced types), and the rewriting kernel
 executes them on the lowered carriers, so univalence computes
-(`tests/Misc/cubicalLib`).
+(`tests/Misc/cubicalLib`). The same pattern gives `fill`
+(computing to the constant tube on a constant line), `comp`
+on a constant tube, and path concatenation `trans` with
+`trans(refl(X), P) = P` by computation.
 
 
 ## Usage discipline

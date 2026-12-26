@@ -47,6 +47,18 @@ fmod CUBICAL is
   op mkTube : (A : (i : Bool) => Type) -> (i : Bool) => A{i} .
 
   ***
+  *** On the constant line theLine, comp of the constant
+  *** tube computes to the tube value, and fill computes to
+  *** the constant tube of its argument.
+  ***
+  op theLine : -> (i : Bool) => Type .
+  op constTube : (A : (i : Bool) => Type) A{false} -> (i : Bool) => A{i} .
+  op fill : (A : (i : Bool) => Type) A{false} -> (i : Bool) => A{i} .
+  vars UT : Type .
+  eq comp(theLine, constTube(theLine, UT)) = UT .
+  eq fill(theLine, UT) = constTube(theLine, UT) .
+
+  ***
   *** A line of vectors: A{false} and A{true} both reduce to
   *** Vec{Nat, 1} here because the codomain ignores i.
   ***
@@ -62,6 +74,13 @@ fmod CUBICAL is
   op p01 : -> Path{Nat, 0, 1} .
   vars X : A .
   eq sym(refl(X)) = refl(X) .
+
+  ***
+  *** Path concatenation: the left unit computes.
+  ***
+  op trans : (A : Type) (x : A) (y : A) (z : A) Path{A, x, y} Path{A, y, z} -> Path{A, x, z} .
+  vars P : Path{A, x, y} .
+  eq trans(refl(X), P) = P .
 
   ***
   *** Equivalences, Glue, and univalence. Glue at false is
@@ -96,6 +115,9 @@ red sym(refl(3)) .
 red Glue(natT, false, boolT, eBB) .
 red Glue(natT, true, boolT, eBB) .
 red ua(natT, natT, reflEquiv(natT)) .
+red comp(theLine, constTube(theLine, 5)) .
+red fill(theLine, 5) .
+red trans(refl(3), p01) .
 
 ***
 *** Negative probes: applying a non-Pi binder, applying a
